@@ -1,0 +1,2449 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="author" content="Dr. Rami Alloush">
+<title>PD Robot Steering Lab — Interactive Playground &amp; Quiz</title>
+<style>
+  :root {
+    --bg: #eef5fc;
+    --card: #ffffff;
+    --ink: #172334;
+    --muted: #4b5d73;
+    --line: #cfe0ee;
+    --blue: #0074cc;
+    --blue-dark: #005294;
+    --blue-soft: #e3f2fd;
+    --yellow: #ffd400;
+    --yellow-dark: #c9a300;
+    --yellow-soft: #fff8d4;
+    --green: #149663;
+    --green-dark: #0e6f49;
+    --green-soft: #e2f7ee;
+    --red: #dc4534;
+    --red-dark: #a82e20;
+    --red-soft: #fdebe8;
+    --purple: #6f4cd1;
+    --purple-dark: #5031a8;
+    --purple-soft: #f1ecfd;
+    --orange: #e07119;
+    --orange-dark: #ad5109;
+    --orange-soft: #fff1e4;
+    --radius: 22px;
+    --shadow: 0 10px 28px rgba(18, 45, 82, 0.10);
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    font-family: ui-rounded, "SF Pro Rounded", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    color: var(--ink);
+    line-height: 1.55;
+    font-size: 16px;
+    background-color: var(--bg);
+    background-image:
+      radial-gradient(rgba(0, 116, 204, 0.08) 2px, transparent 2.5px),
+      radial-gradient(rgba(255, 212, 0, 0.10) 2px, transparent 2.5px);
+    background-size: 36px 36px;
+    background-position: 0 0, 18px 18px;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--blue);
+    outline-offset: 2px;
+  }
+
+  .app {
+    max-width: 1040px;
+    margin: 0 auto;
+    padding: 18px 16px 56px;
+  }
+
+  /* Header Banner */
+  header.topbar {
+    background: linear-gradient(135deg, #00589c 0%, #007bd4 55%, #1aa6d9 100%);
+    color: #fff;
+    border-radius: var(--radius);
+    padding: 18px 22px;
+    box-shadow: 0 10px 0 rgba(0, 66, 117, 0.22), var(--shadow);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  header.topbar::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image: radial-gradient(rgba(255, 255, 255, 0.14) 3px, transparent 3.5px);
+    background-size: 28px 28px;
+    pointer-events: none;
+  }
+
+  .brand-wrap {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    position: relative;
+    z-index: 1;
+  }
+
+  .mascot-box {
+    width: 64px;
+    height: 64px;
+    flex-shrink: 0;
+    background: rgba(255, 255, 255, 0.18);
+    border: 2px solid rgba(255, 255, 255, 0.45);
+    border-radius: 18px;
+    display: grid;
+    place-items: center;
+    animation: bob 3s ease-in-out infinite;
+  }
+
+  @keyframes bob {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-4px); }
+  }
+
+  .brand h1 {
+    margin: 0;
+    font-size: 1.7rem;
+    letter-spacing: -0.015em;
+    line-height: 1.15;
+  }
+
+  .brand p {
+    margin: 4px 0 0;
+    opacity: 0.94;
+    font-size: 0.98rem;
+  }
+
+  .top-tools {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    position: relative;
+    z-index: 1;
+  }
+
+  .pill-badge {
+    background: var(--yellow);
+    color: #1f2428;
+    font-weight: 800;
+    font-size: 0.85rem;
+    padding: 7px 14px;
+    border-radius: 999px;
+    box-shadow: 0 3px 0 var(--yellow-dark);
+    white-space: nowrap;
+  }
+
+  .stars-pill {
+    background: rgba(255, 255, 255, 0.96);
+    color: #6b4b00;
+    font-weight: 800;
+    font-size: 0.85rem;
+    padding: 7px 13px;
+    border-radius: 999px;
+    box-shadow: 0 3px 0 rgba(0, 0, 0, 0.12);
+    white-space: nowrap;
+  }
+
+  .sound-btn {
+    background: rgba(255, 255, 255, 0.22);
+    color: #fff;
+    border: 2px solid rgba(255, 255, 255, 0.55);
+    border-radius: 999px;
+    padding: 6px 12px;
+    font-weight: 800;
+    font-size: 0.84rem;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .sound-btn:hover { background: rgba(255, 255, 255, 0.34); }
+
+  /* Progress stepper */
+  nav.stepper {
+    margin: 22px 0 18px;
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 9px;
+  }
+
+  .step-btn {
+    background: var(--card);
+    border: 2px solid var(--line);
+    border-radius: 16px;
+    padding: 10px 6px;
+    cursor: pointer;
+    text-align: center;
+    color: var(--muted);
+    font-weight: 800;
+    font-size: 0.8rem;
+    box-shadow: 0 4px 0 #d5e2ee;
+    transition: transform 0.1s ease, border-color 0.15s ease, box-shadow 0.1s ease;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    position: relative;
+    font-family: inherit;
+  }
+
+  .step-btn:hover { transform: translateY(-2px); border-color: var(--blue); }
+  .step-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #d5e2ee; }
+
+  .step-btn .num {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: var(--bg);
+    color: var(--ink);
+    display: grid;
+    place-items: center;
+    font-size: 0.84rem;
+    font-weight: 900;
+  }
+
+  .step-btn .star-dot {
+    position: absolute;
+    top: -7px;
+    right: -5px;
+    font-size: 0.95rem;
+    filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.2));
+  }
+
+  .step-btn.active {
+    border-color: var(--blue);
+    background: var(--blue-soft);
+    color: var(--blue-dark);
+    box-shadow: 0 4px 0 #9bc9ec;
+  }
+
+  .step-btn.active .num { background: var(--blue); color: #fff; }
+  .step-btn.done { border-color: var(--green); color: var(--green-dark); box-shadow: 0 4px 0 #a3dfc5; }
+  .step-btn.done .num { background: var(--green); color: #fff; }
+
+  /* Main Card */
+  .step-panel {
+    display: none;
+    background: var(--card);
+    border-radius: var(--radius);
+    padding: 26px 28px;
+    box-shadow: var(--shadow);
+    border: 2px solid var(--line);
+    animation: popIn 0.22s ease;
+  }
+
+  .step-panel.active { display: block; }
+
+  @keyframes popIn {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .step-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 6px;
+  }
+
+  .step-kicker {
+    display: inline-block;
+    font-size: 0.78rem;
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    padding: 5px 13px;
+    border-radius: 999px;
+    background: var(--blue-soft);
+    color: var(--blue-dark);
+  }
+  .step-kicker.purple { background: var(--purple-soft); color: var(--purple-dark); }
+  .step-kicker.green { background: var(--green-soft); color: var(--green-dark); }
+  .step-kicker.orange { background: var(--orange-soft); color: var(--orange-dark); }
+
+  .mission-chip {
+    font-size: 0.82rem;
+    font-weight: 800;
+    padding: 5px 12px;
+    border-radius: 999px;
+    background: var(--yellow-soft);
+    border: 2px solid #ecd058;
+    color: #5e4700;
+  }
+  .mission-chip.earned {
+    background: var(--green-soft);
+    border-color: #7bd3ae;
+    color: var(--green-dark);
+  }
+
+  h2 {
+    margin: 4px 0 8px;
+    font-size: 1.65rem;
+    line-height: 1.2;
+    letter-spacing: -0.015em;
+  }
+
+  h3 { margin: 18px 0 8px; font-size: 1.14rem; }
+
+  p.lead {
+    font-size: 1.07rem;
+    color: var(--muted);
+    margin: 0 0 14px;
+  }
+
+  /* Word-Block style formula pills */
+  .scratch-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    margin: 12px 0;
+    padding: 14px;
+    background: #f2f7fc;
+    border: 2px dashed #bdd2e6;
+    border-radius: 16px;
+  }
+
+  .wblock {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 14px;
+    border-radius: 12px;
+    font-weight: 800;
+    font-size: 0.94rem;
+    color: #fff;
+    width: fit-content;
+    box-shadow: 0 3px 0 rgba(0, 0, 0, 0.16);
+  }
+  .wblock.orange { background: #ee7d16; }
+  .wblock.blue { background: #0074cc; }
+  .wblock.pink { background: #d9468f; }
+  .wblock.purple { background: #7750d8; }
+  .wblock.green { background: #149663; }
+
+  .wpill {
+    background: #ffffff;
+    color: var(--ink);
+    border-radius: 999px;
+    padding: 2px 10px;
+    font-size: 0.88rem;
+    font-weight: 800;
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.12);
+  }
+  .wpill.op { background: #26b85a; color: #fff; }
+  .wpill.p { background: #7750d8; color: #fff; }
+  .wpill.d { background: #dc4534; color: #fff; }
+  .wpill.sen { background: #00a1b8; color: #fff; }
+
+  .inline-code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    background: #eaf2fa;
+    padding: 1px 6px;
+    border-radius: 6px;
+    font-size: 0.91em;
+    font-weight: 700;
+  }
+
+  /* Callouts */
+  .callout {
+    border-radius: 16px;
+    padding: 15px 18px;
+    margin: 16px 0;
+    border: 2px solid #b5d8f4;
+    border-left: 7px solid var(--blue);
+    background: var(--blue-soft);
+  }
+  .callout.yellow { border-color: #f0d765; border-left-color: #d4a700; background: var(--yellow-soft); }
+  .callout.green { border-color: #9de0c3; border-left-color: var(--green); background: var(--green-soft); }
+  .callout.red { border-color: #f0bcb5; border-left-color: var(--red); background: var(--red-soft); }
+  .callout.purple { border-color: #ccbbf5; border-left-color: var(--purple); background: var(--purple-soft); }
+
+  /* Two-column layout */
+  .grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    margin: 14px 0;
+  }
+
+  .mini-card {
+    border: 2px solid var(--line);
+    border-radius: 16px;
+    padding: 15px;
+    background: #fbfdff;
+  }
+  .mini-card.coral { border-color: #eeb5ad; background: #fff9f8; }
+  .mini-card.emerald { border-color: #95d9bd; background: #f5fcf9; }
+
+  /* Tactile Arcade Buttons */
+  .btn {
+    border: none;
+    border-radius: 14px;
+    padding: 10px 18px;
+    font-size: 0.95rem;
+    font-weight: 800;
+    cursor: pointer;
+    font-family: inherit;
+    transition: transform 0.08s ease, box-shadow 0.08s ease, filter 0.12s ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+  }
+  .btn:hover:not(:disabled) { filter: brightness(1.04); transform: translateY(-1px); }
+  .btn:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 1px 0 rgba(0,0,0,0.2) !important; }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+  .btn-primary { background: var(--blue); color: #fff; box-shadow: 0 4px 0 var(--blue-dark); }
+  .btn-green { background: var(--green); color: #fff; box-shadow: 0 4px 0 var(--green-dark); }
+  .btn-red { background: var(--red); color: #fff; box-shadow: 0 4px 0 var(--red-dark); }
+  .btn-yellow { background: var(--yellow); color: #1f2428; box-shadow: 0 4px 0 var(--yellow-dark); }
+  .btn-purple { background: var(--purple); color: #fff; box-shadow: 0 4px 0 var(--purple-dark); }
+  .btn-ghost {
+    background: #fff;
+    color: var(--ink);
+    border: 2px solid var(--line);
+    box-shadow: 0 3px 0 #d5e2ee;
+  }
+  .btn-sm { padding: 7px 13px; font-size: 0.85rem; border-radius: 11px; }
+
+  /* Simulators */
+  .sim-box {
+    border: 2px solid #c9dced;
+    border-radius: 20px;
+    padding: 16px;
+    background: linear-gradient(180deg, #f8fbff 0%, #eff5fc 100%);
+    margin: 16px 0;
+  }
+
+  canvas.mat {
+    width: 100%;
+    height: auto;
+    display: block;
+    border-radius: 14px;
+    background: #ffffff;
+    border: 3px solid #bdd1e3;
+    box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.05);
+  }
+
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+    margin-top: 12px;
+  }
+
+  .slider-group {
+    flex: 1 1 180px;
+    background: #fff;
+    border: 2px solid var(--line);
+    border-radius: 14px;
+    padding: 9px 13px;
+  }
+
+  .slider-group label {
+    display: flex;
+    justify-content: space-between;
+    font-weight: 800;
+    font-size: 0.88rem;
+    margin-bottom: 3px;
+  }
+
+  input[type="range"] {
+    width: 100%;
+    accent-color: var(--blue);
+    height: 24px;
+    cursor: pointer;
+  }
+
+  .stat-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+    gap: 10px;
+    margin-top: 12px;
+  }
+
+  .stat {
+    background: #fff;
+    border: 2px solid var(--line);
+    border-radius: 14px;
+    padding: 10px 8px;
+    text-align: center;
+  }
+  .stat .label { font-size: 0.74rem; color: var(--muted); font-weight: 800; text-transform: uppercase; letter-spacing: 0.03em; }
+  .stat .val { font-size: 1.32rem; font-weight: 900; margin-top: 2px; }
+
+  /* Step 1 layout with Gyro Gauge */
+  .s1-top {
+    display: grid;
+    grid-template-columns: 1fr 195px;
+    gap: 14px;
+    align-items: center;
+  }
+
+  .gauge-card {
+    background: #fff;
+    border: 2px solid var(--line);
+    border-radius: 16px;
+    padding: 10px;
+    text-align: center;
+  }
+  .gauge-read { font-weight: 900; font-size: 1.2rem; margin-top: 2px; }
+
+  /* Step 2 Live Cartoon Robot Dashboard */
+  .s2-dash {
+    display: grid;
+    grid-template-columns: 230px 1fr;
+    gap: 16px;
+    align-items: center;
+    margin-top: 12px;
+  }
+
+  .robot-stage {
+    background: #fff;
+    border: 2px solid var(--line);
+    border-radius: 18px;
+    padding: 10px;
+    text-align: center;
+  }
+
+  .speech-bubble {
+    background: #fff;
+    border: 2px solid #b5d8f4;
+    border-radius: 16px;
+    padding: 12px 15px;
+    font-weight: 800;
+    margin-top: 10px;
+    position: relative;
+  }
+  .speech-bubble.warn { background: var(--yellow-soft); border-color: #e4be28; color: #523e00; }
+  .speech-bubble.danger { background: var(--red-soft); border-color: #ea9e94; color: #7a1e13; }
+
+  .wheel-dash {
+    animation: treadMove 0.6s linear infinite;
+  }
+  @keyframes treadMove {
+    from { stroke-dashoffset: 0; }
+    to { stroke-dashoffset: -12; }
+  }
+
+  /* Speed bars */
+  .meter-wrap { margin-top: 9px; }
+  .meter-track {
+    position: relative;
+    height: 22px;
+    background: #e3ecf5;
+    border-radius: 999px;
+    overflow: hidden;
+  }
+  .meter-mid { position: absolute; left: 50%; top: 0; bottom: 0; width: 2px; background: #6b8098; }
+  .meter-fill {
+    position: absolute;
+    top: 2px; bottom: 2px;
+    border-radius: 999px;
+    transition: left 0.12s ease, width 0.12s ease, background 0.12s ease;
+  }
+
+  /* Step 3 Preset Character Cards */
+  .preset-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .preset-card {
+    background: #fff;
+    border: 2px solid var(--line);
+    border-radius: 14px;
+    padding: 8px 6px;
+    cursor: pointer;
+    text-align: center;
+    font-family: inherit;
+    font-weight: 800;
+    font-size: 0.85rem;
+    box-shadow: 0 3px 0 #d5e2ee;
+    transition: transform 0.08s ease, border-color 0.12s ease;
+  }
+  .preset-card:hover { transform: translateY(-2px); border-color: var(--purple); }
+  .preset-card.active { border-color: var(--purple); background: var(--purple-soft); color: var(--purple-dark); }
+  .preset-card .emo { display: block; font-size: 1.55rem; line-height: 1.2; }
+
+  /* Step 4 Snapshot tabs + force meter */
+  .snap-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+  .snap-tab {
+    border: 2px solid var(--line);
+    background: #fff;
+    color: var(--ink);
+    border-radius: 12px;
+    padding: 9px 14px;
+    font-weight: 800;
+    cursor: pointer;
+    font-size: 0.9rem;
+    font-family: inherit;
+    box-shadow: 0 3px 0 #d5e2ee;
+  }
+  .snap-tab.active { border-color: var(--purple); background: var(--purple-soft); color: var(--purple-dark); box-shadow: 0 3px 0 #c5b0f5; }
+
+  .force-visual {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-top: 12px;
+  }
+  .force-bar-card {
+    background: #fff;
+    border: 2px solid var(--line);
+    border-radius: 14px;
+    padding: 10px 12px;
+  }
+  .force-bar-card .fb-lbl { font-weight: 800; font-size: 0.86rem; display: flex; justify-content: space-between; }
+
+  /* Comic strip for "Why no I?" */
+  .comic-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin-top: 10px;
+  }
+  .comic-panel {
+    background: #fff;
+    border: 2px solid #2b3848;
+    border-radius: 14px;
+    padding: 12px;
+    text-align: center;
+    box-shadow: 3px 3px 0 rgba(43, 56, 72, 0.16);
+  }
+  .comic-panel .cp-ico { font-size: 2rem; line-height: 1.2; }
+  .comic-panel .cp-txt { font-size: 0.88rem; font-weight: 700; margin-top: 4px; }
+
+  /* Step 6 True 3D Flip Cards */
+  .flip-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(275px, 1fr));
+    gap: 16px;
+    margin: 16px 0;
+  }
+
+  .flip-scene {
+    perspective: 900px;
+    height: 196px;
+  }
+
+  .flip-card {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    border: none;
+    background: none;
+    padding: 0;
+    cursor: pointer;
+    text-align: left;
+    font-family: inherit;
+    color: inherit;
+    transform-style: preserve-3d;
+    transition: transform 0.52s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .flip-card.flipped { transform: rotateY(180deg); }
+
+  .flip-face {
+    position: absolute;
+    inset: 0;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+    border-radius: 18px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    border: 2px solid var(--line);
+    box-shadow: 0 5px 0 rgba(20, 42, 74, 0.10);
+  }
+
+  .flip-front { background: linear-gradient(160deg, #fffaf9, #ffeae6); border-color: #f0b5ad; }
+  .flip-back {
+    background: linear-gradient(160deg, #f3fcf8, #d9f5e8);
+    border-color: #7bd3ae;
+    transform: rotateY(180deg);
+  }
+
+  .fc-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .fc-tag {
+    font-size: 0.72rem;
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: #fff;
+    color: var(--red);
+  }
+  .flip-back .fc-tag { color: var(--green-dark); }
+  .fc-title { font-size: 1.06rem; font-weight: 900; margin: 4px 0 2px; }
+  .fc-body { font-size: 0.9rem; color: #364558; line-height: 1.4; }
+  .fc-hint { font-size: 0.76rem; font-weight: 800; opacity: 0.7; }
+
+  /* 5x5 LED Hub Matrix preview inside Card 6 */
+  .led-mini {
+    display: grid;
+    grid-template-columns: repeat(5, 8px);
+    gap: 2px;
+    background: #1b2430;
+    padding: 5px;
+    border-radius: 7px;
+    flex-shrink: 0;
+  }
+  .led-px { width: 8px; height: 8px; border-radius: 2px; background: #2d3b4e; }
+  .led-px.b9 { background: #ffd400; box-shadow: 0 0 4px #ffd400; }
+  .led-px.b5 { background: #ffae00; opacity: 0.65; }
+
+  /* Step footer nav */
+  .step-nav {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 24px;
+    padding-top: 16px;
+    border-top: 2px dashed var(--line);
+    gap: 10px;
+  }
+
+  /* Quiz styles */
+  .quiz-setup { max-width: 580px; margin: 10px auto; text-align: center; }
+  .name-input {
+    width: 100%;
+    max-width: 340px;
+    padding: 12px 15px;
+    font-size: 1rem;
+    font-weight: 700;
+    border: 2px solid var(--line);
+    border-radius: 14px;
+    margin: 10px 0 16px;
+    font-family: inherit;
+  }
+  .quiz-progress-bar {
+    height: 14px;
+    background: #e1ebf5;
+    border-radius: 999px;
+    overflow: hidden;
+    margin: 10px 0 18px;
+  }
+  .quiz-progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--blue), #22b5e6, var(--green));
+    width: 0%;
+    transition: width 0.25s ease;
+  }
+  .quiz-meta {
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    font-weight: 800;
+    color: var(--muted);
+    font-size: 0.92rem;
+  }
+  .q-topic {
+    background: var(--purple-soft);
+    color: var(--purple-dark);
+    padding: 3px 11px;
+    border-radius: 999px;
+    font-size: 0.8rem;
+    font-weight: 900;
+  }
+  .q-text { font-size: 1.25rem; font-weight: 900; margin: 12px 0 16px; line-height: 1.35; }
+  .options { display: grid; gap: 10px; }
+  .opt-btn {
+    border: 2px solid var(--line);
+    border-radius: 15px;
+    background: #fff;
+    padding: 13px 16px;
+    text-align: left;
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--ink);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    box-shadow: 0 3px 0 #dbe6f1;
+    transition: border-color 0.12s ease, background 0.12s ease, transform 0.08s ease;
+    font-family: inherit;
+  }
+  .opt-btn:hover:not(:disabled) { border-color: var(--blue); background: var(--blue-soft); transform: translateY(-1px); }
+  .opt-letter {
+    width: 32px; height: 32px;
+    border-radius: 50%;
+    background: var(--bg);
+    font-weight: 900;
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+  }
+  .opt-btn.correct { border-color: var(--green); background: var(--green-soft); box-shadow: 0 3px 0 #8bd8b7; }
+  .opt-btn.correct .opt-letter { background: var(--green); color: #fff; }
+  .opt-btn.wrong { border-color: var(--red); background: var(--red-soft); box-shadow: 0 3px 0 #eba89f; }
+  .opt-btn.wrong .opt-letter { background: var(--red); color: #fff; }
+  .opt-btn:disabled { cursor: default; }
+
+  .feedback-box {
+    margin-top: 14px;
+    border-radius: 14px;
+    padding: 14px 16px;
+    font-size: 0.97rem;
+    font-weight: 600;
+  }
+  .feedback-box.ok { background: var(--green-soft); border-left: 6px solid var(--green); }
+  .feedback-box.bad { background: var(--red-soft); border-left: 6px solid var(--red); }
+
+  /* Score report */
+  .report-hero {
+    text-align: center;
+    padding: 22px;
+    border-radius: 20px;
+    background: linear-gradient(135deg, #e7f4ff, #fff9d2);
+    border: 2px solid var(--line);
+    margin-bottom: 18px;
+  }
+  .score-big { font-size: 3.1rem; font-weight: 900; color: var(--blue-dark); line-height: 1.05; }
+  .topic-row { margin: 10px 0; }
+  .topic-row .tr-head { display: flex; justify-content: space-between; font-weight: 800; font-size: 0.92rem; margin-bottom: 4px; }
+  .bar-bg { height: 15px; background: #e6eef6; border-radius: 999px; overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 999px; transition: width 0.35s ease; }
+
+  .review-item {
+    border: 2px solid var(--line);
+    border-radius: 14px;
+    padding: 12px 14px;
+    margin: 10px 0;
+    background: #fcfdff;
+  }
+  .review-item.missed { border-left: 6px solid var(--red); background: #fff9f8; }
+  .review-item.right { border-left: 6px solid var(--green); background: #f7fdfb; }
+
+  table.session-tbl { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 0.92rem; }
+  table.session-tbl th, table.session-tbl td { border-bottom: 1px solid var(--line); padding: 8px 10px; text-align: left; }
+  table.session-tbl th { background: var(--bg); font-weight: 900; }
+
+  /* Confetti overlay */
+  #confetti-canvas {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100vh;
+    pointer-events: none;
+    z-index: 999;
+  }
+
+  /* Toast for earning a star */
+  .toast {
+    position: fixed;
+    bottom: 20px;
+    left: 50%;
+    transform: translate(-50%, 120px);
+    background: #172334;
+    color: #fff;
+    padding: 11px 20px;
+    border-radius: 999px;
+    font-weight: 800;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+    transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+    z-index: 1000;
+    white-space: nowrap;
+  }
+  .toast.show { transform: translate(-50%, 0); }
+
+  footer.site-footer {
+    margin-top: 22px;
+    text-align: center;
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: var(--muted);
+    padding: 12px 16px;
+  }
+  footer.site-footer a {
+    color: var(--blue-dark);
+    text-decoration: none;
+    border-bottom: 1.5px dotted var(--blue);
+  }
+  footer.site-footer a:hover { border-bottom-style: solid; }
+
+  @media (max-width: 820px) {
+    nav.stepper { grid-template-columns: repeat(4, 1fr); }
+    .grid-2, .s1-top, .s2-dash, .force-visual, .comic-row { grid-template-columns: 1fr; }
+    .preset-grid { grid-template-columns: repeat(2, 1fr); }
+    .step-panel { padding: 18px; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition: none !important; animation: none !important; }
+  }
+
+  @media print {
+    body { background: #fff; }
+    nav.stepper, .no-print, .step-nav, .top-tools, #confetti-canvas, .toast { display: none !important; }
+    .step-panel { box-shadow: none; border: none; padding: 0; }
+    header.topbar { background: #fff; color: #000; border: 2px solid #000; box-shadow: none; }
+    footer.site-footer { border-top: 1px solid #ccc; margin-top: 18px; color: #000; }
+    footer.site-footer a { color: #000; border-bottom: none; }
+  }
+</style>
+</head>
+<body>
+<canvas id="confetti-canvas" aria-hidden="true"></canvas>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<div class="app">
+  <header class="topbar">
+    <div class="brand-wrap">
+      <div class="mascot-box" aria-hidden="true">
+        <svg viewBox="0 0 64 64" width="52" height="52">
+          <!-- Antenna -->
+          <line x1="32" y1="6" x2="32" y2="14" stroke="#ffd400" stroke-width="4" stroke-linecap="round"/>
+          <circle cx="32" cy="6" r="4" fill="#ffd400"/>
+          <!-- Wheels -->
+          <rect x="4" y="26" width="8" height="24" rx="4" fill="#1b2430"/>
+          <rect x="52" y="26" width="8" height="24" rx="4" fill="#1b2430"/>
+          <!-- Head/Hub -->
+          <rect x="12" y="14" width="40" height="40" rx="11" fill="#ffffff" stroke="#1b2430" stroke-width="3"/>
+          <!-- 5x5 Face -->
+          <rect x="19" y="22" width="26" height="20" rx="5" fill="#1b2430"/>
+          <circle cx="26" cy="30" r="3.2" fill="#ffd400"/>
+          <circle cx="38" cy="30" r="3.2" fill="#ffd400"/>
+          <path d="M25 36 Q32 41 39 36" fill="none" stroke="#ffd400" stroke-width="2.6" stroke-linecap="round"/>
+          <!-- Smile button -->
+          <circle cx="32" cy="48" r="3" fill="#149663"/>
+        </svg>
+      </div>
+      <div class="brand">
+        <h1>Beep’s PD Robot Steering Lab!</h1>
+        <p>Learn two ways a robot drives straight with a gyro sensor — <strong>Simple Steering</strong> &amp; <strong>PD Steering</strong>!</p>
+      </div>
+    </div>
+    <div class="top-tools">
+      <span class="stars-pill" id="stars-pill">⭐ 0 / 6 Stars</span>
+      <span class="pill-badge">Ports E &amp; A · 8.8 cm</span>
+      <button type="button" class="sound-btn" id="sound-toggle" aria-pressed="true">🔊 Sound</button>
+    </div>
+  </header>
+
+  <nav class="stepper" aria-label="Lesson steps" id="stepper"></nav>
+
+  <!-- STEP 1 -->
+  <section class="step-panel active" id="step-1">
+    <div class="step-head">
+      <span class="step-kicker">Step 1 of 6 · Meet Beep &amp; The Problem</span>
+      <span class="mission-chip" id="chip-1">🎯 Try: Drive &amp; Add a Bump!</span>
+    </div>
+    <h2>Why Can’t a Robot Just Drive Straight?</h2>
+    <p class="lead">Tell Beep’s two wheels <strong>“go 45% forward!”</strong> — even then, tiny motor differences, dust, or a bump on the mat make it curve right past the mission target! Watch the mat and the <strong>gyro compass</strong> below.</p>
+
+    <div class="sim-box">
+      <div class="s1-top">
+        <canvas id="cv-step1" class="mat" width="660" height="225" aria-label="Beep robot driving blindly on an FLL mat"></canvas>
+        <div class="gauge-card">
+          <strong style="font-size:0.84rem; color:var(--muted);">GYRO YAW COMPASS</strong>
+          <svg viewBox="0 0 180 115" width="168" height="108" aria-label="Gyro yaw needle gauge">
+            <path d="M 20 95 A 70 70 0 0 1 160 95" fill="none" stroke="#e2ebf4" stroke-width="14" stroke-linecap="round"/>
+            <path d="M 78 26 A 70 70 0 0 1 102 26" fill="none" stroke="#149663" stroke-width="14" stroke-linecap="round"/>
+            <text x="16" y="109" font-size="11" font-weight="800" fill="#dc4534">−L</text>
+            <text x="84" y="17" font-size="11" font-weight="800" fill="#149663">0°</text>
+            <text x="148" y="109" font-size="11" font-weight="800" fill="#e07119">+R</text>
+            <g id="s1-needle" transform="rotate(0 90 95)">
+              <line x1="90" y1="95" x2="90" y2="33" stroke="#172334" stroke-width="5" stroke-linecap="round"/>
+              <circle cx="90" cy="95" r="8" fill="#0074cc" stroke="#172334" stroke-width="2.5"/>
+            </g>
+          </svg>
+          <div class="gauge-read" id="s1-yaw-txt">yaw: 0°</div>
+        </div>
+      </div>
+
+      <div class="controls">
+        <button class="btn btn-primary" id="s1-run">▶ Drive Blind (No Gyro)</button>
+        <button class="btn btn-yellow" id="s1-bump">🍌 Drop Banana Bump!</button>
+        <button class="btn btn-ghost" id="s1-reset">↺ Reset</button>
+        <span id="s1-status" style="font-weight:800; color:var(--muted);">Hit Drive Blind, then drop a Banana Bump!</span>
+      </div>
+    </div>
+
+    <div class="callout">
+      <strong>Meet Beep’s secret compass: the <span class="inline-code">yaw</span> angle!</strong><br>
+      Inside the hub sits a gyro sensor. Straight ahead is <strong>0°</strong>.
+      <ul style="margin:6px 0;">
+        <li>Drift <strong>RIGHT</strong> → <span class="inline-code">yaw</span> turns <strong>positive</strong> (like <span class="inline-code">+5°</span>)</li>
+        <li>Drift <strong>LEFT</strong> → <span class="inline-code">yaw</span> turns <strong>negative</strong> (like <span class="inline-code">−5°</span>)</li>
+      </ul>
+      <em>Try walking across a room blindfolded — you still curve! The gyro is like peeking at a line on the floor to keep <strong>error = 0 − yaw</strong> near <strong>0°</strong>.</em>
+    </div>
+
+    <div class="step-nav">
+      <span></span>
+      <button class="btn btn-primary" data-goto="2">Next: Method 1 (Simple Rule) →</button>
+    </div>
+  </section>
+
+  <!-- STEP 2 -->
+  <section class="step-panel" id="step-2">
+    <div class="step-head">
+      <span class="step-kicker orange">Step 2 of 6 · Method 1: Simple Steering</span>
+      <span class="mission-chip" id="chip-2">🎯 Try: Slow-Speed Trap!</span>
+    </div>
+    <h2>Method 1: The Simple Fixed Steering Rule</h2>
+    <p class="lead">The simplest way to steer with a gyro is one rule: <strong>“however many degrees you drifted, push back by that exact same number (× 1)!”</strong></p>
+
+    <div class="scratch-stack" aria-label="Method 1 steering blocks">
+      <div class="wblock orange">set <span class="wpill">correction</span> to <span class="wpill op">0 − <span class="wpill sen">yaw</span></span></div>
+      <div class="wblock pink">Left (E) speed = <span class="wpill">base_speed</span> <span class="wpill op">+</span> <span class="wpill">correction</span> &nbsp;|&nbsp; Right (A) speed = <span class="wpill">base_speed</span> <span class="wpill op">−</span> <span class="wpill">correction</span></div>
+    </div>
+
+    <div class="sim-box">
+      <div class="controls" style="margin-top:0;">
+        <div class="slider-group">
+          <label for="s2-yaw">Beep’s tilt (yaw) <span id="s2-yaw-v">+5° (right)</span></label>
+          <input type="range" id="s2-yaw" min="-20" max="20" step="1" value="5">
+        </div>
+        <div class="slider-group">
+          <label for="s2-spd">Base speed <span id="s2-spd-v">30%</span></label>
+          <input type="range" id="s2-spd" min="-40" max="95" step="5" value="30">
+        </div>
+        <button class="btn btn-yellow btn-sm" id="s2-trap">⚠ Slow-Speed Trap (10%, +15°)</button>
+        <button class="btn btn-ghost btn-sm" id="s2-rev">↩ Reverse (−30%, +8°)</button>
+      </div>
+
+      <div class="s2-dash">
+        <div class="robot-stage">
+          <svg viewBox="0 0 180 180" width="175" height="175" aria-label="Top-down robot showing spinning wheel speeds">
+            <line x1="90" y1="8" x2="90" y2="172" stroke="#149663" stroke-width="2.5" stroke-dasharray="6,5"/>
+            <text x="96" y="18" font-size="11" font-weight="800" fill="#149663">0°</text>
+            <g id="s2-bot" transform="rotate(5 90 90)">
+              <!-- Left Wheel E -->
+              <rect x="46" y="56" width="18" height="68" rx="6" fill="#222d3b"/>
+              <line id="s2-ltread" class="wheel-dash" x1="55" y1="62" x2="55" y2="118" stroke="#149663" stroke-width="6" stroke-dasharray="6,6"/>
+              <!-- Right Wheel A -->
+              <rect x="116" y="56" width="18" height="68" rx="6" fill="#222d3b"/>
+              <line id="s2-rtread" class="wheel-dash" x1="125" y1="62" x2="125" y2="118" stroke="#149663" stroke-width="6" stroke-dasharray="6,6"/>
+              <!-- Body -->
+              <rect x="62" y="48" width="56" height="84" rx="14" fill="#0074cc" stroke="#172334" stroke-width="3"/>
+              <!-- Hub face -->
+              <rect x="74" y="64" width="32" height="28" rx="6" fill="#1b2430"/>
+              <circle cx="83" cy="75" r="3" fill="#ffd400"/>
+              <circle cx="97" cy="75" r="3" fill="#ffd400"/>
+              <path id="s2-mouth" d="M82 84 Q90 89 98 84" fill="none" stroke="#ffd400" stroke-width="2.5" stroke-linecap="round"/>
+              <!-- Arrow nose -->
+              <polygon points="90,32 78,48 102,48" fill="#ffd400" stroke="#172334" stroke-width="2"/>
+              <text x="27" y="95" font-size="11" font-weight="900" fill="#172334">E</text>
+              <text x="142" y="95" font-size="11" font-weight="900" fill="#172334">A</text>
+            </g>
+          </svg>
+          <div style="font-size:0.8rem; font-weight:800; color:var(--muted);">Watch the wheel treads spin!</div>
+        </div>
+
+        <div>
+          <div class="stat-row" style="margin-top:0;">
+            <div class="stat"><div class="label">error (0 − yaw)</div><div class="val" id="s2-err">−5</div></div>
+            <div class="stat"><div class="label">correction</div><div class="val" id="s2-corr">−5</div></div>
+            <div class="stat"><div class="label">Left (E)</div><div class="val" id="s2-left">25%</div></div>
+            <div class="stat"><div class="label">Right (A)</div><div class="val" id="s2-right">35%</div></div>
+          </div>
+          <div class="meter-wrap">
+            <small><strong>Left Wheel (E)</strong> — center mark is 0%</small>
+            <div class="meter-track"><div class="meter-mid"></div><div class="meter-fill" id="s2-lbar"></div></div>
+          </div>
+          <div class="meter-wrap">
+            <small><strong>Right Wheel (A)</strong> — center mark is 0%</small>
+            <div class="meter-track"><div class="meter-mid"></div><div class="meter-fill" id="s2-rbar"></div></div>
+          </div>
+          <div id="s2-explain" class="speech-bubble"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="callout yellow">
+      <strong>Whoa — cool reverse trick!</strong> Even in <strong>reverse</strong> (negative speed), <span class="inline-code">Left = speed + correction</span> and <span class="inline-code">Right = speed - correction</span> still steers Beep’s nose straight! Hit <em>Reverse</em> to see why!
+    </div>
+
+    <div class="callout red">
+      <strong>Where does Method 1 struggle?</strong>
+      <ul style="margin:6px 0 0;">
+        <li><strong>No steering strength knob:</strong> stuck multiplying by <span class="inline-code">1</span> — can’t make steering gentler or stronger!</li>
+        <li><strong>No “brakes”:</strong> once Beep swings back toward 0°, nothing slows the turn down, so it wobbles past straight.</li>
+        <li><strong>Speed surprises:</strong> speeds can go past <span class="inline-code">100%</span>, slow moves like <span class="inline-code">10%</span> can flip one wheel to <strong>−5% (backward!)</strong> on a big bump, and full speed to the end causes skidding past the finish line.</li>
+      </ul>
+      <p style="margin:8px 0 0;"><strong>Next:</strong> meet the two robot superpowers that solve this — <strong>P</strong> (the rubber-band knob) and <strong>D</strong> (the brakes)!</p>
+    </div>
+
+    <div class="step-nav">
+      <button class="btn btn-ghost" data-goto="1">← Back</button>
+      <button class="btn btn-primary" data-goto="3">Next: Meet “P” →</button>
+    </div>
+  </section>
+
+  <!-- STEP 3 -->
+  <section class="step-panel" id="step-3">
+    <div class="step-head">
+      <span class="step-kicker purple">Step 3 of 6 · The “P” Superpower</span>
+      <span class="mission-chip" id="chip-3">🎯 Try: Make a Wild Snake (Kp = 3.5)!</span>
+    </div>
+    <h2>Meet “P” — The Magic Rubber Band (Proportional)</h2>
+    <p class="lead"><strong>P</strong> stands for <strong>Proportional</strong> — it looks at the <strong>PRESENT</strong>: <em>“How far off straight am I right now?”</em> We multiply <span class="inline-code">error</span> by a knob called <strong><span class="inline-code">Kp</span></strong>. (Method 1’s fixed <span class="inline-code">1 × error</span> rule is really <strong>P-Only</strong> with <strong><span class="inline-code">Kp = 1</span></strong>!)</p>
+
+    <div class="scratch-stack">
+      <div class="wblock purple">P steering = <span class="wpill">Kp</span> <span class="wpill op">×</span> <span class="wpill">error</span> &nbsp; (stretched rubber band!)</div>
+    </div>
+
+    <div class="sim-box">
+      <!-- Live rubber band visualizer -->
+      <div style="background:#fff; border:2px solid var(--line); border-radius:14px; padding:8px 14px; margin-bottom:10px; display:flex; flex-wrap:wrap; align-items:center; gap:14px;">
+        <svg viewBox="0 0 260 44" width="240" height="40" aria-label="Rubber band tightness preview">
+          <rect x="14" y="6" width="12" height="32" rx="4" fill="#149663"/>
+          <path id="s3-band" d="M 26 22 Q 120 22 215 22" fill="none" stroke="#6f4cd1" stroke-width="5" stroke-linecap="round"/>
+          <circle cx="222" cy="22" r="14" fill="#0074cc" stroke="#172334" stroke-width="2.5"/>
+          <circle cx="218" cy="18" r="2.3" fill="#ffd400"/>
+          <circle cx="226" cy="18" r="2.3" fill="#ffd400"/>
+        </svg>
+        <div id="s3-band-label" style="font-weight:800; color:var(--purple-dark); font-size:0.95rem;">Balanced rubber band — Kp = 1.5</div>
+      </div>
+
+      <div class="preset-grid">
+        <button type="button" class="preset-card" data-s3p="0"><span class="emo">🙈</span>Blind (0.0)</button>
+        <button type="button" class="preset-card" data-s3p="0.3"><span class="emo">😴</span>Sleepy (0.3)</button>
+        <button type="button" class="preset-card active" data-s3p="1.5"><span class="emo">😎</span>Balanced (1.5)</button>
+        <button type="button" class="preset-card" data-s3p="3.5"><span class="emo">🐍</span>Wild Snake (3.5)</button>
+      </div>
+
+      <div class="controls">
+        <div class="slider-group">
+          <label for="s3-kp">Rubber-band strength (Kp) <span id="s3-kp-v">1.5</span></label>
+          <input type="range" id="s3-kp" min="0" max="4" step="0.1" value="1.5">
+        </div>
+        <button class="btn btn-purple" id="s3-run">▶ Launch P-Only Robot!</button>
+      </div>
+
+      <canvas id="cv-step3" class="mat" width="880" height="270" style="margin-top:12px;" aria-label="P-only robot simulator and yaw wave graph"></canvas>
+
+      <div class="stat-row">
+        <div class="stat"><div class="label">Snake wobbles</div><div class="val" id="s3-cross">—</div></div>
+        <div class="stat"><div class="label">Biggest drift</div><div class="val" id="s3-drift">—</div></div>
+        <div class="stat"><div class="label">Stopped at</div><div class="val" id="s3-dist">—</div></div>
+      </div>
+      <p style="margin:10px 0 0; font-weight:800; color:var(--muted);">Try <strong>Sleepy (0.3)</strong> then <strong>Wild Snake (3.5)</strong>! With P alone, it’s either too lazy OR too wiggly — time to add <strong>brakes</strong> in Step 4!</p>
+    </div>
+
+    <div class="step-nav">
+      <button class="btn btn-ghost" data-goto="2">← Back</button>
+      <button class="btn btn-primary" data-goto="4">Next: Method 2 — Meet “D” &amp; Race! →</button>
+    </div>
+  </section>
+
+  <!-- STEP 4 -->
+  <section class="step-panel" id="step-4">
+    <div class="step-head">
+      <span class="step-kicker green">Step 4 of 6 · Method 2: PD Steering</span>
+      <span class="mission-chip" id="chip-4">🎯 Try: Race Both Robots!</span>
+    </div>
+    <h2>Method 2: Meet “D” — The Wobble-Stopper!</h2>
+    <p class="lead"><strong>D</strong> stands for <strong>Derivative</strong> — it acts like <strong>brakes</strong> by checking how <strong>FAST</strong> the error is changing: <span class="inline-code">error − last_error</span>. Multiply by <strong><span class="inline-code">Kd</span></strong> and add it to P!</p>
+
+    <div class="scratch-stack" aria-label="Method 2 PD steering blocks">
+      <div class="wblock blue">set <span class="wpill">error</span> to <span class="wpill op">0 − <span class="wpill sen">yaw</span></span></div>
+      <div class="wblock blue">set <span class="wpill">derivative</span> to <span class="wpill op"><span class="wpill">error</span> − <span class="wpill">last_error</span></span></div>
+      <div class="wblock green">set <span class="wpill">correction</span> to <span class="wpill p">Kp × error</span> <span class="wpill op">+</span> <span class="wpill d">Kd × derivative</span></div>
+    </div>
+
+    <div class="sim-box">
+      <h3 style="margin-top:0;">Tap a Moment to See P &amp; D in Action!</h3>
+      <div class="snap-tabs" role="tablist">
+        <button class="snap-tab active" data-snap="away">A. Bumped away! 😵</button>
+        <button class="snap-tab" data-snap="back">B. Zooming back! 🛑</button>
+        <button class="snap-tab" data-snap="straight">C. Right on 0°! ✨</button>
+      </div>
+      <div id="snap-content" class="callout" style="margin:0;"></div>
+      <div class="force-visual">
+        <div class="force-bar-card">
+          <div class="fb-lbl"><span style="color:var(--purple-dark);">🟣 P (Rubber Band)</span><span id="fv-p-val">−15</span></div>
+          <div class="meter-track" style="margin-top:6px;"><div class="meter-mid"></div><div class="meter-fill" id="fv-p-bar"></div></div>
+        </div>
+        <div class="force-bar-card">
+          <div class="fb-lbl"><span style="color:var(--red-dark);">🔴 D (Brakes)</span><span id="fv-d-val">−6</span></div>
+          <div class="meter-track" style="margin-top:6px;"><div class="meter-mid"></div><div class="meter-fill" id="fv-d-bar"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="sim-box">
+      <h3 style="margin-top:0;">🏁 Big Showdown: Method 1 (Simple P-Only) vs Method 2 (PD)</h3>
+      <div class="controls">
+        <div class="slider-group">
+          <label for="s4-kp">Method 2 Kp <span id="s4-kp-v">1.5</span></label>
+          <input type="range" id="s4-kp" min="0" max="4" step="0.1" value="1.5">
+        </div>
+        <div class="slider-group">
+          <label for="s4-kd">Method 2 Kd (Brakes) <span id="s4-kd-v">1.0</span></label>
+          <input type="range" id="s4-kd" min="0" max="3" step="0.1" value="1.0">
+        </div>
+        <div class="slider-group">
+          <label for="s4-spd">Speed <span id="s4-spd-v">45%</span></label>
+          <input type="range" id="s4-spd" min="15" max="90" step="5" value="45">
+        </div>
+        <button class="btn btn-green" id="s4-run">🏁 Race Both Robots!</button>
+        <button class="btn btn-ghost btn-sm" id="s4-defaults">Use Default PD (1.5 / 1.0)</button>
+      </div>
+      <canvas id="cv-step4" class="mat" width="880" height="320" style="margin-top:12px;" aria-label="Method 1 racing Method 2 PD robot"></canvas>
+      <div class="grid-2" style="margin-bottom:0;">
+        <div class="mini-card coral">
+          <strong style="color:var(--red-dark);">Method 1: Simple P-Only (Kp = 1, Kd = 0)</strong>
+          <div id="s4-m1-stats" style="font-size:0.93rem; margin-top:4px;">Press Race to watch both robots!</div>
+        </div>
+        <div class="mini-card emerald">
+          <strong style="color:var(--green-dark);">Method 2: PD + Smooth Slow-Down &amp; Limits</strong>
+          <div id="s4-m2-stats" style="font-size:0.93rem; margin-top:4px;">Press Race to watch both robots!</div>
+        </div>
+      </div>
+      <p style="margin:10px 0 0; font-size:0.93rem; color:var(--muted);"><strong>Try this:</strong> slide <strong>Kd = 3.0</strong> to see <em>too much</em> brakes (sluggish!), then hit <strong>Use Default PD (1.5 / 1.0)</strong> for a smooth bullseye stop!</p>
+    </div>
+
+    <div class="callout yellow">
+      <strong>Hey, why is there NO “I” (PID)?</strong>
+      <div class="comic-row">
+        <div class="comic-panel"><div class="cp-ico">🧱</div><div class="cp-txt">1. Robot briefly scrapes a wall!</div></div>
+        <div class="comic-panel"><div class="cp-ico">😤</div><div class="cp-txt">2. “I” remembers ALL past errors &amp; gets angry!</div></div>
+        <div class="comic-panel"><div class="cp-ico">🤪</div><div class="cp-txt">3. It shoves way too hard! That’s why FLL loves <strong>PD</strong>!</div></div>
+      </div>
+    </div>
+
+    <div class="step-nav">
+      <button class="btn btn-ghost" data-goto="3">← Back</button>
+      <button class="btn btn-primary" data-goto="5">Next: How Robots Turn! →</button>
+    </div>
+  </section>
+
+  <!-- STEP 5 -->
+  <section class="step-panel" id="step-5">
+    <div class="step-head">
+      <span class="step-kicker">Step 5 of 6 · The Turn Arena</span>
+      <span class="mission-chip" id="chip-5">🎯 Try: Block With a Wall!</span>
+    </div>
+    <h2>Two Ways Robots Turn + Safety Timeout!</h2>
+    <p class="lead">A two-wheeled robot can pivot around <strong>one stopped wheel</strong> OR spin <strong>both wheels opposite ways</strong> around its center using <strong>PD control</strong> and a <strong>2.0 s Safety Timeout</strong>!</p>
+
+    <div class="sim-box">
+      <div class="controls" style="margin-top:0; margin-bottom:12px;">
+        <button class="btn btn-primary" id="s5-run">↻ Run 90° Turn Arena!</button>
+        <label style="display:flex; align-items:center; gap:8px; font-weight:800; cursor:pointer; background:#fff; border:2px solid var(--line); padding:8px 13px; border-radius:12px;">
+          <input type="checkbox" id="s5-block" style="width:18px; height:18px; accent-color:var(--red);">
+          🧱 Block Robot With a Wall!
+        </label>
+        <span id="s5-clock" style="font-weight:900; font-family:ui-monospace, monospace; font-size:1.05rem;">Time: 0.0 s</span>
+      </div>
+      <canvas id="cv-step5" class="mat" width="880" height="305" aria-label="Single-wheel pivot versus Center PD turn arena"></canvas>
+      <div class="grid-2" style="margin-bottom:0;">
+        <div class="mini-card coral">
+          <strong style="color:var(--red-dark);">Single-Wheel Pivot (No Timeout)</strong>
+          <div id="s5-m1-msg" style="font-size:0.93rem; margin-top:4px;">Spins only 1 wheel. Swings wide around the stopped wheel — watch the yellow mission model!</div>
+        </div>
+        <div class="mini-card emerald">
+          <strong style="color:var(--green-dark);">Center PD Turn (2.0 s Safety Timeout)</strong>
+          <div id="s5-m2-msg" style="font-size:0.93rem; margin-top:4px;">E forward + A backward. Tight circle, slows smoothly near 90° (±1°), and stops after 2.0 s if blocked!</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="callout">
+      <strong>Center PD Turn settings:</strong>
+      <span class="inline-code">Turn Kp = 0.8</span> · <span class="inline-code">Turn Kd = 0.5</span> · <span class="inline-code">Turn Timeout = 2.0 s</span> · speed capped to <span class="inline-code">−50%..+50%</span> with an <span class="inline-code">8%</span> minimum push so it doesn’t stall right before 90°.
+      <br><br>
+      <em>Why timeout is a lifesaver:</em> if a robot gets stuck at <strong>−19°</strong> against a wall, a turn with no timeout spins forever! With <strong>Turn Timeout = 2.0 s</strong>, it lets go and keeps the match moving!
+    </div>
+
+    <div class="step-nav">
+      <button class="btn btn-ghost" data-goto="4">← Back</button>
+      <button class="btn btn-primary" data-goto="6">Next: 6 Sticker Cards! →</button>
+    </div>
+  </section>
+
+  <!-- STEP 6 -->
+  <section class="step-panel" id="step-6">
+    <div class="step-head">
+      <span class="step-kicker purple">Step 6 of 6 · Final Prep</span>
+      <span class="mission-chip" id="chip-6">🎯 Flip All 6 Cards!</span>
+    </div>
+    <h2>6 Building Blocks of a Reliable Drive System</h2>
+    <p class="lead">Tap each card to flip it from <strong>Common Trap</strong> to <strong>How It Works</strong> and collect your final Lab Star!</p>
+
+    <div class="flip-grid" id="flip-grid"></div>
+    <p id="flip-count" style="font-weight:900; color:var(--purple-dark); text-align:center; font-size:1.05rem;">0 / 6 cards flipped</p>
+
+    <div class="callout green">
+      <strong>🔧 Quick FLL Mat Tuning Cheat-Sheet:</strong>
+      <ul style="margin:6px 0 0;">
+        <li>Drifts off slowly and won’t come back? → <strong>Raise <span class="inline-code">Kp</span></strong> slightly!</li>
+        <li>Wobbles left-right like a snake? → <strong>Lower <span class="inline-code">Kp</span></strong> or <strong>raise <span class="inline-code">Kd</span></strong>!</li>
+        <li>Overshoots the stop line when driving fast? → Widen the slow-down zone (past <span class="inline-code">200°</span>) or lower speed!</li>
+        <li>Always stops 5 cm short or long on a 100 cm test? → Re-measure the <strong><span class="inline-code">13.02 deg/cm</span></strong> wheel number with a tape measure!</li>
+      </ul>
+    </div>
+
+    <div class="step-nav">
+      <button class="btn btn-ghost" data-goto="5">← Back</button>
+      <button class="btn btn-green" data-goto="7">🚀 Take the 15-Question Quiz!</button>
+    </div>
+  </section>
+
+  <!-- STEP 7: QUIZ -->
+  <section class="step-panel" id="step-7">
+    <span class="step-kicker green">Final Challenge · 15 Random Questions</span>
+    <h2>PD Steering Mastery Quiz</h2>
+
+    <div id="quiz-start" class="quiz-setup">
+      <div style="font-size:2.8rem; line-height:1.1;">🏆</div>
+      <p class="lead">Every try picks <strong>15 random questions</strong> from a 25-question bank and shuffles all <strong>A / B / C / D</strong> choices! Enter your name to save your score in the scoreboard.</p>
+      <p id="stars-summary" style="font-weight:800; color:var(--purple-dark);"></p>
+      <label for="student-name" style="font-weight:800; display:block;">Student Name (optional)</label>
+      <input type="text" id="student-name" class="name-input" placeholder="e.g., Maya" maxlength="40">
+      <br>
+      <button class="btn btn-green" id="q-start-btn" style="font-size:1.1rem; padding:13px 28px;">🎯 Start Random 15-Question Quiz</button>
+      <div id="session-board-start" style="margin-top:22px; text-align:left;"></div>
+    </div>
+
+    <div id="quiz-active" style="display:none;">
+      <div class="quiz-meta">
+        <span id="q-counter">Question 1 of 15</span>
+        <span class="q-topic" id="q-topic">Topic</span>
+        <span id="q-score-live">Score: 0</span>
+      </div>
+      <div class="quiz-progress-bar"><div class="quiz-progress-fill" id="q-prog"></div></div>
+      <div class="q-text" id="q-text"></div>
+      <div class="options" id="q-options"></div>
+      <div id="q-feedback"></div>
+      <div class="step-nav no-print" style="margin-top:18px;">
+        <button class="btn btn-ghost" id="q-abort">← Quiz Home</button>
+        <button class="btn btn-primary" id="q-next" disabled>Next Question →</button>
+      </div>
+    </div>
+
+    <div id="quiz-result" style="display:none;">
+      <div class="report-hero">
+        <div id="res-emoji" style="font-size:2.8rem; line-height:1.1;"></div>
+        <div id="res-student" style="font-weight:800; color:var(--muted); margin:4px 0;"></div>
+        <div class="score-big" id="res-score">0 / 15</div>
+        <div id="res-pct" style="font-weight:900; font-size:1.15rem; margin:4px 0;"></div>
+        <div id="res-verdict" style="font-size:1.05rem; margin-top:6px; font-weight:700;"></div>
+        <div id="res-time" style="font-size:0.88rem; color:var(--muted); margin-top:6px;"></div>
+      </div>
+
+      <h3>📊 Score by Topic</h3>
+      <div id="res-topics"></div>
+
+      <div class="callout" id="res-advice"></div>
+
+      <div class="controls no-print" style="margin:18px 0;">
+        <button class="btn btn-green" id="res-retry">🔁 New Random 15 Questions</button>
+        <button class="btn btn-primary" id="res-print">🖨 Print / Save Report</button>
+        <button class="btn btn-ghost" data-goto="1">↺ Back to Step 1</button>
+      </div>
+
+      <div id="session-board-end" style="margin-top:18px;"></div>
+
+      <h3>📝 Full Question Review</h3>
+      <div id="res-review"></div>
+    </div>
+  </section>
+
+  <footer class="site-footer">
+    © 2026 Dr. Rami Alloush · <a href="mailto:hello@ramialloush.com">hello@ramialloush.com</a>
+  </footer>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* ---------- TINY WEB AUDIO SFX (OPTIONAL, ZERO FILES) ---------- */
+  let soundOn = true;
+  let audioCtx = null;
+  function tone(freq, dur = 0.1, type = 'triangle', vol = 0.08, delay = 0) {
+    if (!soundOn) return;
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const o = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      o.type = type;
+      o.frequency.value = freq;
+      const t0 = audioCtx.currentTime + delay;
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.linearRampToValueAtTime(vol, t0 + 0.015);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      o.connect(g); g.connect(audioCtx.destination);
+      o.start(t0); o.stop(t0 + dur + 0.02);
+    } catch (_) {}
+  }
+  const sfxClick = () => tone(520, 0.06, 'sine', 0.05);
+  const sfxStar = () => { tone(587, 0.12, 'triangle', 0.08, 0); tone(880, 0.18, 'triangle', 0.08, 0.09); };
+  const sfxGood = () => { tone(660, 0.1, 'triangle', 0.08, 0); tone(990, 0.14, 'triangle', 0.08, 0.08); };
+  const sfxBad = () => { tone(240, 0.14, 'sawtooth', 0.05, 0); };
+  const sfxBump = () => { tone(150, 0.12, 'square', 0.05, 0); tone(105, 0.12, 'square', 0.04, 0.07); };
+  const sfxFanfare = () => {
+    [523, 659, 784, 1046].forEach((f, i) => tone(f, 0.16, 'triangle', 0.09, i * 0.09));
+  };
+
+  const soundBtn = document.getElementById('sound-toggle');
+  soundBtn.addEventListener('click', () => {
+    soundOn = !soundOn;
+    soundBtn.textContent = soundOn ? '🔊 Sound' : '🔇 Muted';
+    soundBtn.setAttribute('aria-pressed', String(soundOn));
+  });
+
+  /* ---------- CONFETTI ---------- */
+  const cCanvas = document.getElementById('confetti-canvas');
+  const cCtx = cCanvas.getContext('2d');
+  let confettiParts = [];
+  let confettiRaf = null;
+  function launchConfetti(count = 70) {
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    cCanvas.width = window.innerWidth;
+    cCanvas.height = window.innerHeight;
+    const colors = ['#ffd400', '#0074cc', '#149663', '#dc4534', '#6f4cd1', '#e07119'];
+    for (let i = 0; i < count; i++) {
+      confettiParts.push({
+        x: Math.random() * cCanvas.width,
+        y: -20 - Math.random() * 140,
+        vx: (Math.random() - 0.5) * 4,
+        vy: 2.5 + Math.random() * 4.5,
+        size: 6 + Math.random() * 7,
+        rot: Math.random() * Math.PI * 2,
+        vrot: (Math.random() - 0.5) * 0.2,
+        color: colors[i % colors.length]
+      });
+    }
+    if (!confettiRaf) tickConfetti();
+  }
+  function tickConfetti() {
+    cCtx.clearRect(0, 0, cCanvas.width, cCanvas.height);
+    confettiParts = confettiParts.filter(p => p.y < cCanvas.height + 30);
+    confettiParts.forEach(p => {
+      p.x += p.vx; p.y += p.vy; p.rot += p.vrot; p.vy += 0.04;
+      cCtx.save();
+      cCtx.translate(p.x, p.y);
+      cCtx.rotate(p.rot);
+      cCtx.fillStyle = p.color;
+      cCtx.fillRect(-p.size / 2, -p.size / 3, p.size, p.size * 0.6);
+      cCtx.restore();
+    });
+    if (confettiParts.length > 0) confettiRaf = requestAnimationFrame(tickConfetti);
+    else confettiRaf = null;
+  }
+
+  /* ---------- LAB STARS & TOAST ---------- */
+  const starsEarned = new Set();
+  const toastEl = document.getElementById('toast');
+  let toastTimer = null;
+  function awardStar(stepId, msg) {
+    if (starsEarned.has(stepId)) return;
+    starsEarned.add(stepId);
+    sfxStar();
+    document.getElementById('stars-pill').textContent = `⭐ ${starsEarned.size} / 6 Stars`;
+    const chip = document.getElementById('chip-' + stepId);
+    if (chip) { chip.classList.add('earned'); chip.textContent = '⭐ Star Earned!'; }
+    const sum = document.getElementById('stars-summary');
+    if (sum) sum.textContent = `Lab Stars Collected: ${'⭐'.repeat(starsEarned.size)}${'☆'.repeat(6 - starsEarned.size)} (${starsEarned.size}/6)`;
+    renderStepper();
+    toastEl.textContent = `⭐ Star #${stepId} Earned! ${msg}`;
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2800);
+  }
+
+  /* ---------- STEPPER ---------- */
+  const STEPS = [
+    { id: 1, label: 'Drift' },
+    { id: 2, label: 'Method 1' },
+    { id: 3, label: 'Meet P' },
+    { id: 4, label: 'Method 2' },
+    { id: 5, label: 'Turns' },
+    { id: 6, label: 'Key Ideas' },
+    { id: 7, label: 'Quiz' }
+  ];
+  let currentStep = 1;
+  const visited = new Set([1]);
+  const stepper = document.getElementById('stepper');
+
+  function renderStepper() {
+    stepper.textContent = '';
+    STEPS.forEach(s => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'step-btn' + (s.id === currentStep ? ' active' : (visited.has(s.id) && s.id < currentStep ? ' done' : ''));
+      const num = document.createElement('span');
+      num.className = 'num';
+      num.textContent = (visited.has(s.id) && s.id !== currentStep && s.id < currentStep) ? '✓' : String(s.id);
+      const lbl = document.createElement('span');
+      lbl.textContent = s.label;
+      btn.append(num, lbl);
+      if (starsEarned.has(s.id)) {
+        const sd = document.createElement('span');
+        sd.className = 'star-dot';
+        sd.textContent = '⭐';
+        btn.appendChild(sd);
+      }
+      btn.addEventListener('click', () => { sfxClick(); goTo(s.id); });
+      stepper.appendChild(btn);
+    });
+  }
+
+  function goTo(n) {
+    currentStep = n;
+    visited.add(n);
+    document.querySelectorAll('.step-panel').forEach(p => p.classList.toggle('active', p.id === 'step-' + n));
+    const sum = document.getElementById('stars-summary');
+    if (sum) sum.textContent = `Lab Stars Collected: ${'⭐'.repeat(starsEarned.size)}${'☆'.repeat(6 - starsEarned.size)} (${starsEarned.size}/6)`;
+    renderStepper();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  document.querySelectorAll('[data-goto]').forEach(b => {
+    b.addEventListener('click', () => { sfxClick(); goTo(Number(b.dataset.goto)); });
+  });
+  renderStepper();
+
+  /* ---------- SHARED DIFFERENTIAL-DRIVE SIMULATOR ---------- */
+  function simDrive({ kp, kd, speed = 45, ramp = true, bump = 14, drift = 0.12, targetCm = 100 }) {
+    const degPerCm = 13.02;
+    const targetDeg = targetCm * degPerCm;
+    const dt = 0.02;
+    let x = 0, y = 0, yaw = 0, omega = 0, avgPos = 0, lastErr = 0, bumped = false;
+    let maxY = 0, zeroCross = 0, prevSign = 0;
+    const path = [{ x: 0, y: 0, yaw: 0, t: 0 }];
+    for (let step = 1; step <= 900; step++) {
+      if (avgPos > targetDeg) break;
+      if (bump !== 0 && !bumped && x >= 15) { yaw += bump; lastErr = -yaw; bumped = true; }
+      const err = 0 - yaw;
+      const deriv = (err - lastErr) * 10.0;
+      const corr = kp * err + kd * deriv;
+      lastErr = err;
+      const rem = Math.max(0, targetDeg - avgPos);
+      let drive = speed;
+      if (ramp && rem < 200) {
+        drive = speed * (rem / 200);
+        if (Math.abs(drive) < 12) drive = speed > 12 ? 12 : speed;
+      }
+      const l = Math.max(-100, Math.min(100, drive + corr));
+      const r = Math.max(-100, Math.min(100, drive - corr));
+      const v = ((l + r) / 2) * 0.65;
+      const targetOmega = (l - r) * 3.8 + drift * 10.0;
+      omega += (targetOmega - omega) * 0.06;
+      yaw += omega * dt;
+      const rad = yaw * Math.PI / 180;
+      x += v * Math.cos(rad) * dt;
+      y += v * Math.sin(rad) * dt;
+      avgPos += ((Math.abs(l) + Math.abs(r)) / 2) * 0.65 * degPerCm * dt;
+      if (Math.abs(y) > maxY) maxY = Math.abs(y);
+      if (bumped || bump === 0) {
+        const s = yaw > 0.8 ? 1 : (yaw < -0.8 ? -1 : 0);
+        if (s !== 0 && prevSign !== 0 && s !== prevSign) zeroCross++;
+        if (s !== 0) prevSign = s;
+      }
+      path.push({ x, y, yaw, t: step * dt });
+    }
+    const overshoot = ramp ? 0 : speed * 0.09;
+    const last = path[path.length - 1];
+    if (overshoot > 0) path.push({ x: last.x + overshoot, y: last.y, yaw: last.yaw, t: last.t + 0.08 });
+    return { path, maxY, zeroCross, finalX: last.x + overshoot, finalYaw: last.yaw };
+  }
+
+  function drawMatBg(ctx, W, H) {
+    // Soft table-mat background
+    ctx.fillStyle = '#f6fbff';
+    ctx.fillRect(0, 0, W, H);
+    // Faint tile grid
+    ctx.strokeStyle = '#e5eff8';
+    ctx.lineWidth = 1;
+    for (let gx = 40; gx < W; gx += 40) { ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, H); ctx.stroke(); }
+    for (let gy = 40; gy < H; gy += 40) { ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(W, gy); ctx.stroke(); }
+  }
+
+  function drawCheckered(ctx, x, y1, y2, w = 10) {
+    const step = 10;
+    for (let y = y1, row = 0; y < y2; y += step, row++) {
+      const h = Math.min(step, y2 - y);
+      ctx.fillStyle = row % 2 === 0 ? '#1b2430' : '#ffffff';
+      ctx.fillRect(x, y, w / 2, h);
+      ctx.fillStyle = row % 2 === 0 ? '#ffffff' : '#1b2430';
+      ctx.fillRect(x + w / 2, y, w / 2, h);
+    }
+    ctx.strokeStyle = '#1b2430';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(x, y1, w, y2 - y1);
+  }
+
+  function drawRobot(ctx, cx, cy, yawDeg, color, eyes = 'normal') {
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(yawDeg * Math.PI / 180);
+    // Shadow
+    ctx.fillStyle = 'rgba(0,0,0,0.12)';
+    ctx.beginPath(); ctx.roundRect(-14, -10, 30, 26, 6); ctx.fill();
+    // Wheels
+    ctx.fillStyle = '#1b2430';
+    ctx.fillRect(-10, -17, 20, 6);
+    ctx.fillRect(-10, 11, 20, 6);
+    // Body
+    ctx.fillStyle = color;
+    ctx.strokeStyle = '#172334';
+    ctx.lineWidth = 2.2;
+    ctx.beginPath(); ctx.roundRect(-15, -13, 30, 26, 7); ctx.fill(); ctx.stroke();
+    // Mini eyes
+    ctx.fillStyle = '#fff';
+    if (eyes === 'dizzy') {
+      ctx.strokeStyle = '#ffd400'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(-4, -6); ctx.lineTo(1, -2); ctx.moveTo(1, -6); ctx.lineTo(-4, -2); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(-4, 2); ctx.lineTo(1, 6); ctx.moveTo(1, 2); ctx.lineTo(-4, 6); ctx.stroke();
+    } else {
+      ctx.beginPath(); ctx.arc(-1, -4.5, 2.5, 0, Math.PI * 2); ctx.arc(-1, 4.5, 2.5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#172334';
+      ctx.beginPath(); ctx.arc(0, -4.5, 1.2, 0, Math.PI * 2); ctx.arc(0, 4.5, 1.2, 0, Math.PI * 2); ctx.fill();
+    }
+    // Nose arrow
+    ctx.fillStyle = '#ffd400';
+    ctx.beginPath(); ctx.moveTo(13, 0); ctx.lineTo(5, -6); ctx.lineTo(5, 6); ctx.closePath(); ctx.fill();
+    ctx.restore();
+  }
+
+  /* ---------- STEP 1: BLIND DRIVE + GYRO GAUGE ---------- */
+  const cv1 = document.getElementById('cv-step1');
+  const ctx1 = cv1.getContext('2d');
+  let s1Anim = null, s1Bumped = false;
+
+  function setGauge(yaw) {
+    const clamped = Math.max(-45, Math.min(45, yaw));
+    document.getElementById('s1-needle').setAttribute('transform', `rotate(${clamped * 1.9} 90 95)`);
+    document.getElementById('s1-yaw-txt').textContent = `yaw: ${yaw > 0 ? '+' : ''}${yaw.toFixed(0)}°`;
+  }
+
+  function drawStep1(data, idx, hasBanana) {
+    const W = cv1.width, H = cv1.height;
+    drawMatBg(ctx1, W, H);
+    // Launch Zone
+    ctx1.fillStyle = 'rgba(0, 116, 204, 0.12)';
+    ctx1.fillRect(0, 0, 56, H);
+    ctx1.fillStyle = '#005294';
+    ctx1.font = 'bold 11px sans-serif';
+    ctx1.fillText('START', 10, 20);
+    // Target lane
+    ctx1.strokeStyle = '#149663';
+    ctx1.lineWidth = 3;
+    ctx1.setLineDash([9, 6]);
+    ctx1.beginPath(); ctx1.moveTo(46, 92); ctx1.lineTo(W - 52, 92); ctx1.stroke();
+    ctx1.setLineDash([]);
+    ctx1.fillStyle = '#149663';
+    ctx1.font = 'bold 12px sans-serif';
+    ctx1.fillText('🎯 GOAL: Straight 0° Line', 66, 74);
+    drawCheckered(ctx1, W - 54, 24, H - 18, 12);
+    ctx1.fillStyle = '#172334';
+    ctx1.fillText('100 cm', W - 72, 16);
+    // Target star gem at end
+    ctx1.font = '24px sans-serif';
+    ctx1.fillText('🏆', W - 36, 100);
+
+    const sx = (W - 100) / 100, sy = 3.1;
+    if (hasBanana) {
+      ctx1.font = '22px sans-serif';
+      ctx1.fillText('🍌', 46 + 15 * sx - 10, 99);
+    }
+    if (data) {
+      ctx1.strokeStyle = '#dc4534';
+      ctx1.lineWidth = 4;
+      ctx1.beginPath();
+      for (let i = 0; i <= idx; i++) {
+        const p = data.path[i];
+        if (i === 0) ctx1.moveTo(46 + p.x * sx, 92 + p.y * sy);
+        else ctx1.lineTo(46 + p.x * sx, 92 + p.y * sy);
+      }
+      ctx1.stroke();
+      const cur = data.path[idx];
+      drawRobot(ctx1, 46 + cur.x * sx, 92 + cur.y * sy, cur.yaw, '#dc4534', Math.abs(cur.yaw) > 8 ? 'dizzy' : 'normal');
+      setGauge(cur.yaw);
+    } else {
+      drawRobot(ctx1, 46, 92, 0, '#0074cc');
+      setGauge(0);
+    }
+  }
+
+  function runStep1(bumpVal) {
+    if (s1Anim) cancelAnimationFrame(s1Anim);
+    if (bumpVal > 0) sfxBump();
+    const data = simDrive({ kp: 0, kd: 0, speed: 45, ramp: false, bump: bumpVal, drift: 0.16 });
+    let i = 0;
+    function tick() {
+      i = Math.min(data.path.length - 1, i + 2);
+      drawStep1(data, i, bumpVal > 0);
+      if (i < data.path.length - 1) s1Anim = requestAnimationFrame(tick);
+      else {
+        document.getElementById('s1-status').textContent = `Missed the trophy by ${data.maxY.toFixed(1)} cm (yaw ${data.finalYaw.toFixed(1)}°)!`;
+        if (bumpVal > 0) { s1Bumped = true; awardStar(1, 'Now you see why robots need a gyro!'); }
+      }
+    }
+    tick();
+  }
+  document.getElementById('s1-run').addEventListener('click', () => { sfxClick(); runStep1(0); });
+  document.getElementById('s1-bump').addEventListener('click', () => runStep1(10));
+  document.getElementById('s1-reset').addEventListener('click', () => {
+    sfxClick();
+    if (s1Anim) cancelAnimationFrame(s1Anim);
+    drawStep1(null, 0, false);
+    document.getElementById('s1-status').textContent = 'Hit Drive Blind, then drop a Banana Bump!';
+  });
+  drawStep1(null, 0, false);
+
+  /* ---------- STEP 2: METHOD 1 CALCULATOR + LIVE SPINNING ROBOT ---------- */
+  const s2Yaw = document.getElementById('s2-yaw');
+  const s2Spd = document.getElementById('s2-spd');
+  function setBar(el, val) {
+    const c = Math.max(-100, Math.min(100, val));
+    const pct = Math.abs(c) / 2;
+    if (c >= 0) { el.style.left = '50%'; el.style.width = pct + '%'; el.style.background = val > 100 ? '#dc4534' : '#149663'; }
+    else { el.style.left = (50 - pct) + '%'; el.style.width = pct + '%'; el.style.background = val < -100 ? '#dc4534' : '#e07119'; }
+  }
+  function setTread(el, speed) {
+    const abs = Math.abs(speed);
+    if (abs < 1) { el.style.animationPlayState = 'paused'; el.setAttribute('stroke', '#8fa3b8'); return; }
+    el.style.animationPlayState = 'running';
+    el.style.animationDuration = Math.max(0.14, 1.4 - abs * 0.012) + 's';
+    el.style.animationDirection = speed >= 0 ? 'normal' : 'reverse';
+    el.setAttribute('stroke', Math.abs(speed) > 100 ? '#dc4534' : (speed >= 0 ? '#149663' : '#e07119'));
+  }
+  function updateStep2() {
+    const yaw = Number(s2Yaw.value);
+    const spd = Number(s2Spd.value);
+    const err = 0 - yaw;
+    const corr = err; // Method 1 fixed Kp = 1
+    const left = spd + corr;
+    const right = spd - corr;
+
+    document.getElementById('s2-yaw-v').textContent = `${yaw > 0 ? '+' : ''}${yaw}° (${yaw === 0 ? 'straight' : yaw > 0 ? 'right' : 'left'})`;
+    document.getElementById('s2-spd-v').textContent = `${spd}%`;
+    document.getElementById('s2-err').textContent = `${err}°`;
+    document.getElementById('s2-corr').textContent = `${corr > 0 ? '+' : ''}${corr}`;
+    document.getElementById('s2-left').textContent = `${left}%`;
+    document.getElementById('s2-right').textContent = `${right}%`;
+
+    setBar(document.getElementById('s2-lbar'), left);
+    setBar(document.getElementById('s2-rbar'), right);
+    document.getElementById('s2-bot').setAttribute('transform', `rotate(${yaw * 1.4} 90 90)`);
+    setTread(document.getElementById('s2-ltread'), left);
+    setTread(document.getElementById('s2-rtread'), right);
+
+    const bubble = document.getElementById('s2-explain');
+    const mouth = document.getElementById('s2-mouth');
+    bubble.className = 'speech-bubble';
+    if (yaw === 0) {
+      bubble.textContent = 'Beep says: “Smooth sailing! Both wheels match perfectly!”';
+      mouth.setAttribute('d', 'M82 84 Q90 89 98 84');
+    } else if (left > 100 || left < -100 || right > 100 || right < -100) {
+      bubble.classList.add('danger');
+      bubble.textContent = 'Beep says: “WHOA! Over 100%! Without speed limits, commands go out of range!”';
+      mouth.setAttribute('d', 'M83 87 Q90 81 97 87');
+    } else if (spd > 0 && (left < 0 || right < 0)) {
+      bubble.classList.add('warn');
+      bubble.textContent = `Beep says: “Yikes! At ${spd}% speed and a big tilt, one wheel flipped BACKWARD (${left < 0 ? 'Left ' + left : 'Right ' + right}%)!”`;
+      mouth.setAttribute('d', 'M83 87 Q90 81 97 87');
+    } else if (spd < 0) {
+      bubble.textContent = yaw > 0
+        ? `Beep says: “Backing up! Left goes faster backward (${left}%) than Right (${right}%), turning my nose LEFT back to 0°!”`
+        : `Beep says: “Backing up! Right goes faster backward (${right}%) than Left (${left}%), turning my nose RIGHT back to 0°!”`;
+      mouth.setAttribute('d', 'M82 84 Q90 89 98 84');
+    } else {
+      bubble.textContent = yaw > 0
+        ? `Beep says: “I tilted RIGHT! Slowing Left (${left}%) and speeding Right (${right}%) to steer LEFT!”`
+        : `Beep says: “I tilted LEFT! Speeding Left (${left}%) and slowing Right (${right}%) to steer RIGHT!”`;
+      mouth.setAttribute('d', 'M82 84 Q90 89 98 84');
+    }
+  }
+  s2Yaw.addEventListener('input', updateStep2);
+  s2Spd.addEventListener('input', updateStep2);
+  document.getElementById('s2-trap').addEventListener('click', () => {
+    sfxBump();
+    s2Spd.value = 10; s2Yaw.value = 15; updateStep2();
+    awardStar(2, 'You caught the slow-speed wheel flip!');
+  });
+  document.getElementById('s2-rev').addEventListener('click', () => {
+    sfxClick();
+    s2Spd.value = -30; s2Yaw.value = 8; updateStep2();
+  });
+  updateStep2();
+
+  /* ---------- STEP 3: P-ONLY RUBBER BAND ---------- */
+  const cv3 = document.getElementById('cv-step3');
+  const ctx3 = cv3.getContext('2d');
+  const s3Kp = document.getElementById('s3-kp');
+  let s3Anim = null;
+
+  function updateBandPreview(kp) {
+    document.getElementById('s3-kp-v').textContent = kp.toFixed(1);
+    const band = document.getElementById('s3-band');
+    const lbl = document.getElementById('s3-band-label');
+    band.setAttribute('stroke-width', String(Math.max(1.5, 2 + kp * 2.4)));
+    if (kp === 0) { band.setAttribute('stroke', '#9aaec4'); band.setAttribute('stroke-dasharray', '5,5'); lbl.textContent = 'No rubber band (Kp = 0) — drives blind!'; }
+    else if (kp < 0.8) { band.setAttribute('stroke', '#3b9cd9'); band.setAttribute('stroke-dasharray', ''); lbl.textContent = `Sleepy loose band (Kp = ${kp.toFixed(1)}) — slow return!`; }
+    else if (kp <= 2.2) { band.setAttribute('stroke', '#6f4cd1'); band.setAttribute('stroke-dasharray', ''); lbl.textContent = `Balanced band (Kp = ${kp.toFixed(1)}) — snaps back nicely!`; }
+    else { band.setAttribute('stroke', '#dc4534'); band.setAttribute('stroke-dasharray', ''); lbl.textContent = `SUPER-TIGHT band (Kp = ${kp.toFixed(1)}) — watch it wobble!`; }
+    document.querySelectorAll('.preset-card').forEach(c => c.classList.toggle('active', Number(c.dataset.s3p) === kp));
+  }
+
+  function drawStep3(data, idx) {
+    const W = cv3.width, H = cv3.height;
+    const matH = 148, gt = 166, gh = 90, gy0 = gt + gh / 2;
+    drawMatBg(ctx3, W, matH);
+    ctx3.strokeStyle = '#149663';
+    ctx3.lineWidth = 2.5;
+    ctx3.setLineDash([8, 6]);
+    ctx3.beginPath(); ctx3.moveTo(46, matH / 2); ctx3.lineTo(W - 50, matH / 2); ctx3.stroke();
+    ctx3.setLineDash([]);
+    drawCheckered(ctx3, W - 54, 16, matH - 16, 10);
+    ctx3.fillStyle = '#4b5d73'; ctx3.font = 'bold 12px sans-serif';
+    ctx3.fillText('Top View — Banana Bump (+14°) at 15 cm', 54, 20);
+
+    // Graph area
+    ctx3.fillStyle = '#f2f6fb';
+    ctx3.fillRect(46, gt, W - 92, gh);
+    ctx3.strokeStyle = '#149663';
+    ctx3.lineWidth = 1.6;
+    ctx3.beginPath(); ctx3.moveTo(46, gy0); ctx3.lineTo(W - 46, gy0); ctx3.stroke();
+    ctx3.fillStyle = '#4b5d73';
+    ctx3.fillText('Yaw Wave Graph (straight = middle green line)', 54, gt + 14);
+
+    if (!data) { drawRobot(ctx3, 46, matH / 2, 0, '#6f4cd1'); return; }
+    const sx = (W - 102) / 108, sy = 2.2;
+    ctx3.font = '18px sans-serif';
+    ctx3.fillText('🍌', 46 + 15 * sx - 8, matH / 2 + 6);
+
+    ctx3.strokeStyle = '#6f4cd1'; ctx3.lineWidth = 3.5;
+    ctx3.beginPath();
+    for (let i = 0; i <= idx; i++) {
+      const p = data.path[i];
+      if (i === 0) ctx3.moveTo(46 + p.x * sx, matH / 2 + p.y * sy);
+      else ctx3.lineTo(46 + p.x * sx, matH / 2 + p.y * sy);
+    }
+    ctx3.stroke();
+    const cur = data.path[idx];
+    drawRobot(ctx3, 46 + cur.x * sx, matH / 2 + cur.y * sy, cur.yaw, '#6f4cd1', data.zeroCross >= 3 ? 'dizzy' : 'normal');
+
+    ctx3.strokeStyle = '#e07119'; ctx3.lineWidth = 2.6;
+    ctx3.beginPath();
+    for (let i = 0; i <= idx; i++) {
+      const gx = 46 + (i / (data.path.length - 1)) * (W - 92);
+      const gy = gy0 + Math.max(-38, Math.min(38, data.path[i].yaw * 2.0));
+      if (i === 0) ctx3.moveTo(gx, gy); else ctx3.lineTo(gx, gy);
+    }
+    ctx3.stroke();
+  }
+
+  function runStep3() {
+    if (s3Anim) cancelAnimationFrame(s3Anim);
+    const kp = Number(s3Kp.value);
+    updateBandPreview(kp);
+    const data = simDrive({ kp, kd: 0, speed: 45, ramp: true, bump: 14 });
+    let i = 0;
+    function tick() {
+      i = Math.min(data.path.length - 1, i + 2);
+      drawStep3(data, i);
+      if (i < data.path.length - 1) s3Anim = requestAnimationFrame(tick);
+      else {
+        document.getElementById('s3-cross').textContent = data.zeroCross + '×';
+        document.getElementById('s3-drift').textContent = data.maxY.toFixed(1) + ' cm';
+        document.getElementById('s3-dist').textContent = data.finalX.toFixed(1) + ' cm';
+        if (kp >= 3.0) awardStar(3, 'You saw the Wild Snake wobble!');
+      }
+    }
+    tick();
+  }
+  s3Kp.addEventListener('input', () => updateBandPreview(Number(s3Kp.value)));
+  document.getElementById('s3-run').addEventListener('click', () => { sfxClick(); runStep3(); });
+  document.querySelectorAll('[data-s3p]').forEach(btn => {
+    btn.addEventListener('click', () => { sfxClick(); s3Kp.value = btn.dataset.s3p; runStep3(); });
+  });
+  updateBandPreview(1.5);
+  drawStep3(null, 0);
+
+  /* ---------- STEP 4: D MOMENTS + SHOWDOWN RACE ---------- */
+  const SNAPS = {
+    away: {
+      title: 'Moment A — Bumped RIGHT! (error = −10°, last_error = −4°)',
+      body: 'derivative = (−10) − (−4) = −6. Both P and D push LEFT — they TEAM UP to stop the drift fast!',
+      p: -15, d: -6
+    },
+    back: {
+      title: 'Moment B — Zooming BACK toward 0°! (error = −4°, last_error = −10°)',
+      body: 'derivative = (−4) − (−10) = +6. P says “keep turning left!” while D says “WHOA — tap the brakes!” That kills the wobble!',
+      p: -6, d: 6
+    },
+    straight: {
+      title: 'Moment C — Perfectly straight! (error = 0°, last_error = 0°)',
+      body: 'derivative = 0 − 0 = 0. Both P and D are 0, so both wheels roll evenly straight ahead!',
+      p: 0, d: 0
+    }
+  };
+  function showSnap(key) {
+    document.querySelectorAll('.snap-tab').forEach(t => t.classList.toggle('active', t.dataset.snap === key));
+    const s = SNAPS[key];
+    const box = document.getElementById('snap-content');
+    box.textContent = '';
+    const st = document.createElement('strong'); st.textContent = s.title;
+    box.append(st, document.createElement('br'), document.createTextNode(s.body));
+    document.getElementById('fv-p-val').textContent = (s.p > 0 ? '+' : '') + s.p;
+    document.getElementById('fv-d-val').textContent = (s.d > 0 ? '+' : '') + s.d;
+    setBar(document.getElementById('fv-p-bar'), s.p * 4);
+    setBar(document.getElementById('fv-d-bar'), s.d * 6);
+  }
+  document.querySelectorAll('.snap-tab').forEach(tab => tab.addEventListener('click', () => { sfxClick(); showSnap(tab.dataset.snap); }));
+  showSnap('away');
+
+  const cv4 = document.getElementById('cv-step4');
+  const ctx4 = cv4.getContext('2d');
+  const s4Kp = document.getElementById('s4-kp'), s4Kd = document.getElementById('s4-kd'), s4Spd = document.getElementById('s4-spd');
+  let s4Anim = null;
+
+  function drawStep4(m1, m2, idx) {
+    const W = cv4.width, H = cv4.height;
+    const lane1 = 70, lane2 = 158, sx = (W - 115) / 108;
+    const finX = 46 + 100 * sx;
+    drawMatBg(ctx4, W, 206);
+    drawCheckered(ctx4, finX, 22, 198, 12);
+    ctx4.fillStyle = '#005294'; ctx4.font = 'bold 12px sans-serif';
+    ctx4.fillText('100 cm FINISH', finX - 38, 15);
+    ctx4.strokeStyle = '#c4d5e5'; ctx4.setLineDash([7, 6]); ctx4.lineWidth = 2;
+    [lane1, lane2].forEach(ly => { ctx4.beginPath(); ctx4.moveTo(46, ly); ctx4.lineTo(finX, ly); ctx4.stroke(); });
+    ctx4.setLineDash([]);
+    ctx4.fillStyle = '#a82e20'; ctx4.font = 'bold 12px sans-serif';
+    ctx4.fillText('Method 1: Simple P-Only (Kp=1, Kd=0)', 52, lane1 - 28);
+    ctx4.fillStyle = '#0e6f49';
+    ctx4.fillText('Method 2: PD + Slow-Down', 52, lane2 - 28);
+
+    // Graph area
+    const gt = 216, gh = 92, gy0 = gt + gh / 2;
+    ctx4.fillStyle = '#f2f6fb'; ctx4.fillRect(46, gt, W - 92, gh);
+    ctx4.strokeStyle = '#9aaec4'; ctx4.lineWidth = 1.4;
+    ctx4.beginPath(); ctx4.moveTo(46, gy0); ctx4.lineTo(W - 46, gy0); ctx4.stroke();
+    ctx4.fillStyle = '#4b5d73'; ctx4.font = 'bold 12px sans-serif';
+    ctx4.fillText('Yaw Wave Comparison (red = Method 1, green = Method 2 PD)', 54, gt + 14);
+
+    if (!m1 || !m2) {
+      drawRobot(ctx4, 46, lane1, 0, '#dc4534');
+      drawRobot(ctx4, 46, lane2, 0, '#149663');
+      return;
+    }
+    const i1 = Math.min(idx, m1.path.length - 1);
+    const i2 = Math.min(idx, m2.path.length - 1);
+    const maxLen = Math.max(m1.path.length, m2.path.length) - 1;
+    const drawTrail = (d, lim, ly, col) => {
+      ctx4.strokeStyle = col; ctx4.lineWidth = 3.5; ctx4.beginPath();
+      for (let i = 0; i <= lim; i++) {
+        const p = d.path[i];
+        if (i === 0) ctx4.moveTo(46 + p.x * sx, ly + p.y * 2.2);
+        else ctx4.lineTo(46 + p.x * sx, ly + p.y * 2.2);
+      }
+      ctx4.stroke();
+      const cur = d.path[lim];
+      drawRobot(ctx4, 46 + cur.x * sx, ly + cur.y * 2.2, cur.yaw, col, d.zeroCross >= 2 && col === '#dc4534' ? 'dizzy' : 'normal');
+    };
+    drawTrail(m1, i1, lane1, '#dc4534');
+    drawTrail(m2, i2, lane2, '#149663');
+
+    const drawCurve = (d, lim, col) => {
+      ctx4.strokeStyle = col; ctx4.lineWidth = 2.6; ctx4.beginPath();
+      for (let i = 0; i <= lim; i++) {
+        const gx = 46 + (i / maxLen) * (W - 92);
+        const gy = gy0 + Math.max(-38, Math.min(38, d.path[i].yaw * 2.0));
+        if (i === 0) ctx4.moveTo(gx, gy); else ctx4.lineTo(gx, gy);
+      }
+      ctx4.stroke();
+    };
+    drawCurve(m1, i1, '#dc4534');
+    drawCurve(m2, i2, '#149663');
+  }
+
+  function runStep4() {
+    if (s4Anim) cancelAnimationFrame(s4Anim);
+    const kp = Number(s4Kp.value), kd = Number(s4Kd.value), spd = Number(s4Spd.value);
+    const m1 = simDrive({ kp: 1.0, kd: 0.0, speed: spd, ramp: false, bump: 14 });
+    const m2 = simDrive({ kp, kd, speed: spd, ramp: true, bump: 14 });
+    const maxLen = Math.max(m1.path.length, m2.path.length) - 1;
+    let i = 0;
+    function tick() {
+      i = Math.min(maxLen, i + 2);
+      drawStep4(m1, m2, i);
+      if (i < maxLen) s4Anim = requestAnimationFrame(tick);
+      else {
+        document.getElementById('s4-m1-stats').textContent =
+          `Wobbles: ${m1.zeroCross}× · Stopped at ${m1.finalX.toFixed(1)} cm (slid ${(m1.finalX - 100).toFixed(1)} cm past finish!)`;
+        document.getElementById('s4-m2-stats').textContent =
+          `Wobbles: ${m2.zeroCross}× · Stopped at ${m2.finalX.toFixed(1)} cm!`;
+        if (m2.zeroCross <= 1) { launchConfetti(36); sfxGood(); }
+        awardStar(4, 'You raced Simple Steering vs PD!');
+      }
+    }
+    tick();
+  }
+  [s4Kp, s4Kd, s4Spd].forEach(el => el.addEventListener('input', () => {
+    document.getElementById('s4-kp-v').textContent = Number(s4Kp.value).toFixed(1);
+    document.getElementById('s4-kd-v').textContent = Number(s4Kd.value).toFixed(1);
+    document.getElementById('s4-spd-v').textContent = s4Spd.value + '%';
+  }));
+  document.getElementById('s4-run').addEventListener('click', () => { sfxClick(); runStep4(); });
+  document.getElementById('s4-defaults').addEventListener('click', () => {
+    sfxClick();
+    s4Kp.value = 1.5; s4Kd.value = 1.0; s4Spd.value = 45;
+    document.getElementById('s4-kp-v').textContent = '1.5';
+    document.getElementById('s4-kd-v').textContent = '1.0';
+    document.getElementById('s4-spd-v').textContent = '45%';
+    runStep4();
+  });
+  drawStep4(null, null, 0);
+
+  /* ---------- STEP 5: TURN ARENA ---------- */
+  const cv5 = document.getElementById('cv-step5');
+  const ctx5 = cv5.getContext('2d');
+  let s5Anim = null;
+
+  function drawTurnArena(a1, a2, blocked, timedOut, t) {
+    const W = cv5.width, H = cv5.height;
+    drawMatBg(ctx5, W, H);
+    // Divider
+    ctx5.strokeStyle = '#c5d7e8'; ctx5.setLineDash([8, 6]); ctx5.lineWidth = 2;
+    ctx5.beginPath(); ctx5.moveTo(W / 2, 16); ctx5.lineTo(W / 2, H - 16); ctx5.stroke();
+    ctx5.setLineDash([]);
+
+    const ox = 215, oy = 162, nx = 655, ny = 162;
+    ctx5.fillStyle = '#a82e20'; ctx5.font = 'bold 14px sans-serif';
+    ctx5.fillText('Single-Wheel Pivot (wide swing!)', 95, 28);
+    ctx5.fillStyle = '#0e6f49';
+    ctx5.fillText('Center PD Turn (tight circle!)', 540, 28);
+
+    // Sweep circles
+    ctx5.fillStyle = 'rgba(220,69,52,0.09)'; ctx5.strokeStyle = 'rgba(220,69,52,0.45)';
+    ctx5.setLineDash([6, 5]); ctx5.lineWidth = 2;
+    ctx5.beginPath(); ctx5.arc(ox, oy + 30, 84, 0, Math.PI * 2); ctx5.fill(); ctx5.stroke();
+    ctx5.fillStyle = 'rgba(20,150,99,0.10)'; ctx5.strokeStyle = 'rgba(20,150,99,0.5)';
+    ctx5.beginPath(); ctx5.arc(nx, ny, 48, 0, Math.PI * 2); ctx5.fill(); ctx5.stroke();
+    ctx5.setLineDash([]);
+
+    // Knockable mission model
+    const hitModel = !blocked && a1 > 38;
+    const mShift = hitModel ? Math.min(28, (a1 - 38) * 0.7) : 0;
+    const drawModel = (mx, my, rot, label) => {
+      ctx5.save(); ctx5.translate(mx, my); ctx5.rotate(rot);
+      ctx5.fillStyle = '#ffd400'; ctx5.strokeStyle = '#7a6200'; ctx5.lineWidth = 2;
+      ctx5.fillRect(-12, -12, 24, 24); ctx5.strokeRect(-12, -12, 24, 24);
+      ctx5.fillStyle = '#7a6200'; ctx5.fillRect(-5, -5, 10, 10);
+      ctx5.restore();
+      ctx5.fillStyle = '#4b5d73'; ctx5.font = 'bold 11px sans-serif';
+      ctx5.fillText(label, mx - 18, my - 18);
+    };
+    drawModel(ox + 60 + mShift, oy - 64 - mShift * 0.3, hitModel ? mShift * 0.04 : 0, hitModel ? 'BONK!' : 'Model');
+    drawModel(nx + 60, ny - 64, 0, 'Model');
+
+    if (blocked) {
+      [ox, nx].forEach(bx => {
+        ctx5.fillStyle = '#8b9eb3'; ctx5.strokeStyle = '#3c4d61'; ctx5.lineWidth = 2;
+        ctx5.fillRect(bx + 46, oy + 6, 18, 62); ctx5.strokeRect(bx + 46, oy + 6, 18, 62);
+        ctx5.fillStyle = '#172334'; ctx5.font = 'bold 11px sans-serif';
+        ctx5.fillText('WALL', bx + 68, oy + 42);
+      });
+    }
+
+    // Left robot (pivots on right wheel)
+    ctx5.save();
+    ctx5.translate(ox, oy + 30);
+    ctx5.rotate(a1 * Math.PI / 180);
+    ctx5.translate(0, -30);
+    ctx5.fillStyle = '#1b2430';
+    ctx5.fillRect(-20, -34, 40, 10); ctx5.fillRect(-20, 24, 40, 10);
+    ctx5.fillStyle = '#dc4534'; ctx5.strokeStyle = '#172334'; ctx5.lineWidth = 2.5;
+    ctx5.beginPath(); ctx5.roundRect(-28, -24, 56, 48, 9); ctx5.fill(); ctx5.stroke();
+    ctx5.fillStyle = '#ffd400';
+    ctx5.beginPath(); ctx5.moveTo(22, 0); ctx5.lineTo(8, -9); ctx5.lineTo(8, 9); ctx5.closePath(); ctx5.fill();
+    ctx5.restore();
+    ctx5.fillStyle = '#dc4534'; ctx5.beginPath(); ctx5.arc(ox, oy + 30, 5, 0, Math.PI * 2); ctx5.fill();
+
+    // Right robot (center spin)
+    ctx5.save();
+    ctx5.translate(nx, ny);
+    ctx5.rotate(a2 * Math.PI / 180);
+    ctx5.fillStyle = '#1b2430';
+    ctx5.fillRect(-20, -34, 40, 10); ctx5.fillRect(-20, 24, 40, 10);
+    ctx5.fillStyle = '#149663'; ctx5.strokeStyle = '#172334'; ctx5.lineWidth = 2.5;
+    ctx5.beginPath(); ctx5.roundRect(-28, -24, 56, 48, 9); ctx5.fill(); ctx5.stroke();
+    ctx5.fillStyle = '#ffd400';
+    ctx5.beginPath(); ctx5.moveTo(22, 0); ctx5.lineTo(8, -9); ctx5.lineTo(8, 9); ctx5.closePath(); ctx5.fill();
+    ctx5.restore();
+    ctx5.fillStyle = '#149663'; ctx5.beginPath(); ctx5.arc(nx, ny, 5, 0, Math.PI * 2); ctx5.fill();
+
+    // Sweat drops when stuck
+    if (blocked && a1 >= 52) {
+      ctx5.font = '18px sans-serif';
+      ctx5.fillText('💦', ox - 30, oy - 38);
+      if (!timedOut) ctx5.fillText('💦', nx - 30, ny - 38);
+    }
+
+    // Timeout radial progress ring next to Center PD when blocked
+    if (blocked) {
+      const rx = nx + 135, ry = ny - 60, frac = Math.min(1, t / 2.0);
+      ctx5.strokeStyle = '#d7e3ee'; ctx5.lineWidth = 7;
+      ctx5.beginPath(); ctx5.arc(rx, ry, 24, 0, Math.PI * 2); ctx5.stroke();
+      ctx5.strokeStyle = timedOut ? '#149663' : '#e07119';
+      ctx5.beginPath(); ctx5.arc(rx, ry, 24, -Math.PI / 2, -Math.PI / 2 + frac * Math.PI * 2); ctx5.stroke();
+      ctx5.fillStyle = '#172334'; ctx5.font = 'bold 11px sans-serif';
+      ctx5.textAlign = 'center';
+      ctx5.fillText(timedOut ? 'STOP!' : `${Math.min(2, t).toFixed(1)}s`, rx, ry + 4);
+      ctx5.textAlign = 'left';
+    }
+
+    // Labels
+    ctx5.fillStyle = '#172334'; ctx5.font = 'bold 13px ui-monospace, monospace';
+    ctx5.fillText(`yaw: ${a1.toFixed(0)}°`, ox - 32, H - 16);
+    ctx5.fillText(`yaw: ${a2.toFixed(0)}°${timedOut ? '  ✅ SAFE STOP!' : ''}`, nx - 55, H - 16);
+  }
+
+  document.getElementById('s5-run').addEventListener('click', () => {
+    sfxClick();
+    if (s5Anim) cancelAnimationFrame(s5Anim);
+    const blocked = document.getElementById('s5-block').checked;
+    let t = 0, a1 = 0, a2 = 0, done2 = false, timedOut = false;
+    function tick() {
+      t += 0.04;
+      const maxA = blocked ? 52 : 90;
+      if (!blocked || a1 < maxA) a1 = Math.min(maxA, a1 + (blocked ? 2.4 : 2.3));
+      if (!done2) {
+        if (blocked && a2 >= maxA) {
+          if (t >= 2.0) { done2 = true; timedOut = true; sfxGood(); awardStar(5, 'Turn Timeout saved the run!'); }
+        } else {
+          const err = 90 - a2;
+          a2 = Math.min(maxA, a2 + Math.max(0.5, Math.min(3.5, err * 0.08)));
+          if (!blocked && Math.abs(90 - a2) < 1.2) { a2 = 90; done2 = true; }
+        }
+      }
+      document.getElementById('s5-clock').textContent = `Time: ${t.toFixed(1)} s`;
+      drawTurnArena(a1, a2, blocked, timedOut, t);
+      document.getElementById('s5-m1-msg').textContent = blocked
+        ? (t < 3.6 ? 'Still stuck at 52°… spinning FOREVER!' : '⛔ Stuck forever — match time wasted!')
+        : 'Swung wide and BONKED the mission model!';
+      document.getElementById('s5-m2-msg').textContent = blocked
+        ? (timedOut ? '✅ Hit Turn Timeout = 2.0 s! Stopped safely and moved on!' : 'Blocked at 52° — watching Turn Timeout (2.0 s)…')
+        : (done2 ? '✅ Clean 90° center spin — never touched the model!' : 'Spinning smoothly around center…');
+      if ((blocked && t < 3.8) || (!blocked && (!done2 || a1 < 90))) s5Anim = requestAnimationFrame(tick);
+    }
+    tick();
+  });
+  drawTurnArena(0, 0, false, false, 0);
+
+  /* ---------- STEP 6: 3D FLIP CARDS + LIVE 5x5 LED PREVIEW ---------- */
+  const CARDS = [
+    { icon: '🛞', fTag: 'Common Trap', fTitle: 'Wrong Wheel Number (20.46)', fBody: '20.46 deg/cm belongs to smaller 5.6 cm wheels. On 8.8 cm wheels, “100 cm” drives ~157 cm!', bTag: 'How It Works', bTitle: 'True Centimeters: 13.02 deg/cm', bBody: 'π × 8.8 = 27.65 cm per turn. 360° ÷ 27.65 = 13.02 deg/cm — so 100 cm really means 100 cm!' },
+    { icon: '⚙️', fTag: 'Common Trap', fTitle: 'Mismatched E & A Settings', fBody: 'If only one wheel gets acceleration or hold-stop, the robot accelerates and brakes unevenly.', bTag: 'How It Works', bTitle: 'Match Both Motors!', bBody: 'BOTH E and A get acceleration 1000/1000 AND hold-stop so straight moves and stops stay balanced.' },
+    { icon: '🛬', fTag: 'Common Trap', fTitle: 'Full-Speed Stop', fBody: 'Driving at full speed all the way to the target makes the robot skid and overshoot!', bTag: 'How It Works', bTitle: 'Smooth Slow-Down Zone', bBody: 'In the final 200° (~15.4 cm), speed glides down toward a 12% floor (keeping moves slower than 12% unchanged).' },
+    { icon: '🚦', fTag: 'Common Trap', fTitle: 'Out-of-Range Speeds', fBody: 'Adding a big steering correction to a fast speed can go above 100% or below −100%.', bTag: 'How It Works', bTitle: 'Clamped: −100% to +100%', bBody: 'Both wheel speeds stay strictly inside −100% to +100% so motor commands are always valid.' },
+    { icon: '🛡️', fTag: 'Common Trap', fTitle: 'Dividing 0 ÷ 0', fBody: 'Calculating direction with Distance ÷ abs(Distance) breaks if Distance is ever 0!', bTag: 'How It Works', bTitle: 'Zero-Distance Check', bBody: 'Wrapping the move in “if abs(Distance) > 0” lets 0 cm safely skip with zero math error.' },
+    { icon: '⏱️', fTag: 'Common Trap', fTitle: 'Cluttered Repeated Inputs', fBody: 'Typing motor ports into every straight block makes big programs hard to read and edit.', bTag: 'How It Works', bTitle: 'Clean Blocks + Hub Countdown', bBody: 'Motor ports live once at the start. PD Straight Line takes Speed & Distance, plus Count Down [s] shows seconds on the hub!', led: true }
+  ];
+
+  const DIGITS = {
+    0: '0099900909009090090900999',
+    1: '0009000990000900009000999',
+    2: '0099900009009990090000999',
+    3: '0099900009009990000900999',
+    4: '0090900909009990000900009',
+    5: '0099900900009990000900999'
+  };
+
+  function makeMiniLed() {
+    const grid = document.createElement('div');
+    grid.className = 'led-mini';
+    grid.setAttribute('aria-label', 'Live 5x5 hub countdown preview');
+    for (let i = 0; i < 25; i++) {
+      const px = document.createElement('div');
+      px.className = 'led-px';
+      grid.appendChild(px);
+    }
+    return grid;
+  }
+
+  let miniLedEl = null;
+  const flipGrid = document.getElementById('flip-grid');
+  const flipped = new Set();
+  CARDS.forEach((c, idx) => {
+    const scene = document.createElement('div');
+    scene.className = 'flip-scene';
+    const card = document.createElement('button');
+    card.type = 'button';
+    card.className = 'flip-card';
+
+    const front = document.createElement('div'); front.className = 'flip-face flip-front';
+    const fTop = document.createElement('div'); fTop.className = 'fc-top';
+    const fTag = document.createElement('span'); fTag.className = 'fc-tag'; fTag.textContent = c.fTag;
+    const fIco = document.createElement('span'); fIco.style.fontSize = '1.8rem'; fIco.textContent = c.icon;
+    fTop.append(fTag, fIco);
+    const fMid = document.createElement('div');
+    const fTit = document.createElement('div'); fTit.className = 'fc-title'; fTit.textContent = c.fTitle;
+    const fBod = document.createElement('div'); fBod.className = 'fc-body'; fBod.textContent = c.fBody;
+    fMid.append(fTit, fBod);
+    const fHint = document.createElement('div'); fHint.className = 'fc-hint'; fHint.textContent = '👆 Tap to flip!';
+    front.append(fTop, fMid, fHint);
+
+    const back = document.createElement('div'); back.className = 'flip-face flip-back';
+    const bTop = document.createElement('div'); bTop.className = 'fc-top';
+    const bTag = document.createElement('span'); bTag.className = 'fc-tag'; bTag.textContent = c.bTag;
+    bTop.append(bTag);
+    if (c.led) { miniLedEl = makeMiniLed(); bTop.append(miniLedEl); }
+    else { const bIco = document.createElement('span'); bIco.style.fontSize = '1.7rem'; bIco.textContent = '✅'; bTop.append(bIco); }
+    const bMid = document.createElement('div');
+    const bTit = document.createElement('div'); bTit.className = 'fc-title'; bTit.textContent = c.bTitle;
+    const bBod = document.createElement('div'); bBod.className = 'fc-body'; bBod.textContent = c.bBody;
+    bMid.append(bTit, bBod);
+    const bHint = document.createElement('div'); bHint.className = 'fc-hint'; bHint.textContent = '↩ Tap to flip back';
+    back.append(bTop, bMid, bHint);
+
+    card.append(front, back);
+    card.addEventListener('click', () => {
+      tone(620, 0.06, 'sine', 0.05);
+      const isFlip = card.classList.toggle('flipped');
+      if (isFlip) flipped.add(idx);
+      document.getElementById('flip-count').textContent = `${flipped.size} / ${CARDS.length} cards flipped`;
+      if (flipped.size === CARDS.length) {
+        launchConfetti(50);
+        awardStar(6, 'All 6 building blocks unlocked!');
+      }
+    });
+    scene.appendChild(card);
+    flipGrid.appendChild(scene);
+  });
+
+  // Animate the mini 5x5 countdown inside Card 6
+  let ledTick = 5;
+  function updateMiniLed() {
+    if (!miniLedEl) return;
+    const mat = DIGITS[ledTick];
+    Array.from(miniLedEl.children).forEach((px, i) => {
+      px.className = 'led-px' + (mat[i] === '9' ? ' b9' : (mat[i] === '5' ? ' b5' : ''));
+    });
+    ledTick = ledTick === 0 ? 5 : ledTick - 1;
+  }
+  updateMiniLed();
+  setInterval(updateMiniLed, 1000);
+
+  /* ---------- STEP 7: 25-QUESTION BANK (RANDOM 15, SHUFFLED OPTIONS) ---------- */
+  const QUESTION_BANK = [
+    { topic: 'P & Error', q: 'What does the gyro “yaw” angle tell our robot?', opts: ['How many degrees it turned left or right from straight ahead', 'How heavy the robot is', 'How bright the room lights are', 'How much battery power is left'], a: 0, exp: 'Yaw measures left/right rotation around the hub. Straight ahead is 0°!' },
+    { topic: 'P & Error', q: 'If straight ahead is 0° and the robot drifted to +6° (right), what is error = 0 − yaw?', opts: ['−6', '+6', '0', '12'], a: 0, exp: 'error = 0 − 6 = −6, which tells the robot to steer left to get back to 0°!' },
+    { topic: 'P & Error', q: 'In PD control, what does the letter “P” stand for?', opts: ['Proportional', 'Power', 'Pause', 'Path'], a: 0, exp: 'Proportional! The correction grows in proportion to how big the current error is.' },
+    { topic: 'P & Error', q: 'What happens if Kp is way too big (like 3.5) with NO “D”?', opts: ['The robot snaps back too hard and wobbles left and right like a snake', 'The robot drives perfectly straight with zero wobble', 'The robot drives backward forever', 'The hub turns off'], a: 0, exp: 'A super-strong P pulls too hard past 0°, making the robot overshoot and wiggle back and forth.' },
+    { topic: 'P & Error', q: 'What happens if Kp is set to 0 and Kd is set to 0?', opts: ['The gyro gives zero correction — the robot drives blind and drifts off', 'The robot locks perfectly onto 0°', 'The robot spins in a tight circle', 'The robot slows down twice as fast'], a: 0, exp: '0 × error + 0 × derivative = 0, so the robot completely ignores the gyro!' },
+    { topic: 'P & Error', q: 'If your robot drifts off slowly and barely tries to turn back to straight, what should you try first?', opts: ['Raise Kp a little bit', 'Set Kp to 0', 'Remove the wheels', 'Lower the timeout to 0.1 seconds'], a: 0, exp: 'Too weak of a P response means the “rubber band” isn’t pulling strongly enough — raising Kp helps it react.' },
+    { topic: 'D & Wobble', q: 'What does the letter “D” stand for in PD?', opts: ['Derivative', 'Distance', 'Delay', 'Direction'], a: 0, exp: 'Derivative measures how fast the error is changing: error − last_error.' },
+    { topic: 'D & Wobble', q: 'Which everyday car part is the BEST analogy for the “D” term?', opts: ['Brakes (prevents overshooting and wobble)', 'The horn', 'The windshield wipers', 'The radio'], a: 0, exp: 'When the robot zooms back toward 0° fast, D taps the brakes so it stops cleanly instead of overshooting!' },
+    { topic: 'D & Wobble', q: 'How does our code calculate derivative?', opts: ['error − last_error', 'error + last_error', 'error × 13.02', 'Kp ÷ Kd'], a: 0, exp: 'Subtracting last_error from error tells us how much the angle changed since the last loop step!' },
+    { topic: 'D & Wobble', q: 'The robot got bumped to −10°, and now it is zooming back to −4°. What is derivative = (−4) − (−10)?', opts: ['+6 (D taps the brakes against P!)', '−14 (D slams left even harder)', '0 (D does nothing)', '−6'], a: 0, exp: 'Going from −10 to −4 is a +6 change. Because it is opposite in sign to error (−4), D gently brakes the turn!' },
+    { topic: 'D & Wobble', q: 'Your robot wobbles back and forth across the line like a snake. Which fix helps stop the wobble?', opts: ['Lower Kp or raise Kd', 'Set Kd to 0 and raise Kp', 'Change 13.02 back to 20.46', 'Unplug the gyro'], a: 0, exp: 'Wobble means P is overreacting or D isn’t braking enough — lower Kp or raise Kd!' },
+    { topic: 'D & Wobble', q: 'Why do we usually skip the “I” (Integral) in FLL instead of doing full PID?', opts: ['If the robot bumps a wall, I “remembers” past errors too strongly and can overcorrect', 'SPIKE Prime hubs don’t allow adding numbers', 'I only works when driving backward', 'I makes the robot stop turning after 1 second'], a: 0, exp: 'Integral windup makes the robot push too hard after a brief snag. PD is usually cleaner for FLL!' },
+    { topic: 'Simple vs PD', q: 'What is Method 1 (correction = 0 − yaw) in robot steering terms?', opts: ['P-only with Kp fixed at 1 (no Kd, no tuning knobs)', 'Full PID with Kp, Ki, and Kd', 'D-only with no P', 'Time-only with no gyro'], a: 0, exp: 'correction = 0 − yaw multiplies error by 1, so it is P-only with Kp fixed at 1 and no D brakes.' },
+    { topic: 'Simple vs PD', q: 'Why should BOTH drive motors (E and A) get the exact same acceleration and hold-stop settings?', opts: ['So both wheels speed up and brake evenly instead of pulling to one side', 'So only one wheel drives while the other floats', 'So the hub turns off after every move', 'So the wheels spin at 500%'], a: 0, exp: 'Matching settings on both drive motors keep straight moves and stops symmetric!' },
+    { topic: 'Simple vs PD', q: 'In PD steering, when the robot is driving straight (error = 0 and last_error = 0), what is correction?', opts: ['0', 'Kp + Kd', '100', '13.02'], a: 0, exp: '(Kp × 0) + (Kd × 0) = 0 — so both wheels run evenly!' },
+    { topic: 'Speed & Ramp', q: 'If the robot drives FORWARD and drifts slightly RIGHT (+5°), how should Left (E) and Right (A) adjust?', opts: ['Slow down Left (E) and speed up Right (A) to steer left', 'Speed up Left (E) and slow down Right (A)', 'Stop both wheels immediately', 'Make both wheels reverse at −100%'], a: 0, exp: 'Slowing the left wheel and speeding the right wheel turns the robot counterclockwise (left) back to 0°!' },
+    { topic: 'Speed & Ramp', q: 'What does a slow-down (ramp-down) zone do in the final 200° (~15.4 cm) of a move?', opts: ['Gradually slows the robot toward a 12% floor so it doesn’t overshoot', 'Doubles the speed to finish faster', 'Resets the hub', 'Turns the robot 90° automatically'], a: 0, exp: 'Ramping down over the last ~15.4 cm cuts skidding and overshoot when stopping!' },
+    { topic: 'Speed & Ramp', q: 'Why do we clamp left_speed and right_speed between −100 and +100?', opts: ['So big corrections never send invalid speeds outside the motor range', 'So the robot can only drive 100 cm', 'So the hub screen stays bright', 'So Kd becomes 100'], a: 0, exp: 'Motor speeds belong in −100% to +100%. Clamping prevents out-of-range commands!' },
+    { topic: 'Speed & Ramp', q: 'Why does a slow move at 10% speed NOT jump up to 12% during the slow-down zone?', opts: ['Our code checks if abs(base_speed) > 12 before applying the 12% floor', '10% is greater than 12%', 'Slow moves don’t use PD Straight Line', 'The gyro disables the motors at 10%'], a: 0, exp: 'Checking abs(base_speed) > 12 keeps slow moves at their requested speed instead of speeding up!' },
+    { topic: 'Turns & Timeout', q: 'How is a Center PD Turn different from a Single-Wheel Pivot?', opts: ['It spins both wheels opposite ways around the robot’s center', 'It lifts the front wheels off the mat', 'It ignores the gyro completely', 'It only spins the attachment motor C'], a: 0, exp: 'Spinning E and A in opposite directions rotates in place around the center in a tight, predictable circle!' },
+    { topic: 'Turns & Timeout', q: 'Why is a center turn usually better than a single-wheel pivot in FLL?', opts: ['Tighter footprint, stays at the same spot, and shares load on both wheels', 'It uses only half the motors', 'It makes the robot drive 57% farther', 'It disables the timeout automatically'], a: 0, exp: 'Center turns are less likely to clip mission models and leave the robot centered at the same (x, y) spot!' },
+    { topic: 'Turns & Timeout', q: 'Why does a PD Turn use a Turn Timeout (like 2.0 s)?', opts: ['So if the robot gets blocked against a wall or model, it stops and moves on instead of hanging forever', 'So every turn takes at least 2 full seconds even when finished', 'So the robot forgets its yaw angle', 'To turn off PD control'], a: 0, exp: 'Without a timeout, being stuck at −19° keeps repeat-until running forever!' },
+    { topic: 'Wheels & Setup', q: 'Why does a robot with 8.8 cm wheels use 13.02 deg/cm instead of 20.46 deg/cm?', opts: ['8.8 cm wheels travel farther per turn than 5.6 cm wheels, so they need fewer degrees per cm', '13.02 is our team number', 'It makes the hub countdown slower', '8.8 cm wheels need more degrees per centimeter'], a: 0, exp: '8.8 cm wheels have circumference π×8.8 = 27.65 cm, so 360° ÷ 27.65 ≈ 13.02 deg/cm!' },
+    { topic: 'Wheels & Setup', q: 'If a robot has 8.8 cm wheels but its code accidentally uses 20.46 deg/cm (for 5.6 cm wheels), what happens on a “100 cm” move?', opts: ['It drives about 157 cm (57% too far!)', 'It drives exactly 100 cm', 'It drives only 50 cm', 'It refuses to move'], a: 0, exp: '20.46 ÷ 13.02 = 1.571, so every “1 cm” actually drives ~1.57 cm!' },
+    { topic: 'Wheels & Setup', q: 'Why is “if abs(Distance) > 0” placed around a straight-line move block?', opts: ['To avoid dividing 0 ÷ 0 if Distance is ever 0', 'To make reverse driving turn off the gyro', 'To force every move to be 100 cm', 'To speed up motor C'], a: 0, exp: 'Distance ÷ abs(Distance) crashes on zero, so the guard skips cleanly when Distance is 0!' }
+  ];
+
+  function shuffle(arr) {
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  let quizItems = [], qIdx = 0, qScore = 0, qStartTime = 0, studentName = '', answers = [];
+  const sessionScores = [];
+  const qStartView = document.getElementById('quiz-start');
+  const qActiveView = document.getElementById('quiz-active');
+  const qResultView = document.getElementById('quiz-result');
+
+  function renderSessionBoard(containerId) {
+    const box = document.getElementById(containerId);
+    box.textContent = '';
+    if (sessionScores.length === 0) return;
+    const h = document.createElement('h4'); h.style.margin = '0 0 6px'; h.textContent = '📋 Session Scoreboard';
+    const tbl = document.createElement('table'); tbl.className = 'session-tbl';
+    const thead = document.createElement('thead'); const hr = document.createElement('tr');
+    ['Student', 'Score', '%', 'Level', 'Topic to Review'].forEach(col => { const th = document.createElement('th'); th.textContent = col; hr.appendChild(th); });
+    thead.appendChild(hr); tbl.appendChild(thead);
+    const tbody = document.createElement('tbody');
+    sessionScores.forEach(row => {
+      const tr = document.createElement('tr');
+      [row.name, `${row.score}/15`, `${row.pct}%`, row.level, row.weakest].forEach(val => { const td = document.createElement('td'); td.textContent = val; tr.appendChild(td); });
+      tbody.appendChild(tr);
+    });
+    tbl.appendChild(tbody);
+    box.append(h, tbl);
+  }
+
+  function startQuiz() {
+    sfxClick();
+    studentName = document.getElementById('student-name').value.trim() || 'Student';
+    quizItems = shuffle(QUESTION_BANK).slice(0, 15).map(item => ({
+      topic: item.topic,
+      q: item.q,
+      exp: item.exp,
+      opts: shuffle(item.opts.map((text, idx) => ({ text, isCorrect: idx === item.a })))
+    }));
+    qIdx = 0; qScore = 0; answers = []; qStartTime = Date.now();
+    qStartView.style.display = 'none'; qResultView.style.display = 'none'; qActiveView.style.display = 'block';
+    renderQuestion();
+  }
+
+  function renderQuestion() {
+    const item = quizItems[qIdx];
+    document.getElementById('q-counter').textContent = `Question ${qIdx + 1} of 15`;
+    document.getElementById('q-topic').textContent = item.topic;
+    document.getElementById('q-score-live').textContent = `Score: ${qScore}`;
+    document.getElementById('q-prog').style.width = `${(qIdx / 15) * 100}%`;
+    document.getElementById('q-text').textContent = item.q;
+    document.getElementById('q-feedback').textContent = '';
+    const nextBtn = document.getElementById('q-next');
+    nextBtn.disabled = true;
+    nextBtn.textContent = qIdx === 14 ? 'Finish & See Score →' : 'Next Question →';
+    const optBox = document.getElementById('q-options'); optBox.textContent = '';
+    ['A', 'B', 'C', 'D'].forEach((ltr, oi) => {
+      const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'opt-btn';
+      const l = document.createElement('span'); l.className = 'opt-letter'; l.textContent = ltr;
+      const t = document.createElement('span'); t.textContent = item.opts[oi].text;
+      btn.append(l, t);
+      btn.addEventListener('click', () => chooseOption(oi));
+      optBox.appendChild(btn);
+    });
+  }
+
+  function chooseOption(oi) {
+    const item = quizItems[qIdx];
+    const buttons = document.querySelectorAll('#q-options .opt-btn');
+    const correctIdx = item.opts.findIndex(o => o.isCorrect);
+    const isRight = oi === correctIdx;
+    if (isRight) { qScore++; sfxGood(); } else sfxBad();
+    answers.push({ topic: item.topic, q: item.q, chosen: item.opts[oi].text, correct: item.opts[correctIdx].text, isRight, exp: item.exp });
+    buttons.forEach((b, idx) => {
+      b.disabled = true;
+      if (idx === correctIdx) b.classList.add('correct');
+      else if (idx === oi && !isRight) b.classList.add('wrong');
+    });
+    document.getElementById('q-score-live').textContent = `Score: ${qScore}`;
+    const fb = document.getElementById('q-feedback'); fb.textContent = '';
+    const box = document.createElement('div'); box.className = 'feedback-box ' + (isRight ? 'ok' : 'bad');
+    const st = document.createElement('strong'); st.textContent = isRight ? '✅ Spot on! ' : '💡 Not quite — ';
+    box.append(st, document.createTextNode(item.exp));
+    fb.appendChild(box);
+    document.getElementById('q-next').disabled = false;
+  }
+
+  function finishQuiz() {
+    const secs = Math.max(1, Math.round((Date.now() - qStartTime) / 1000));
+    const pct = Math.round((qScore / 15) * 100);
+    let emoji = '', level = '', verdict = '', advice = '';
+    if (qScore >= 13) {
+      emoji = '🏆'; level = 'PD Master';
+      verdict = 'Master PD Engineer! Ready to tune the robot on the mat!';
+      advice = 'Awesome work! You understand both Simple Steering (P-only) and PD Steering, center turns, timeouts, and wheel math. Next step: try tuning Kp and Kd during practice!';
+      launchConfetti(110); sfxFanfare();
+    } else if (qScore >= 10) {
+      emoji = '🌟'; level = 'Solid Builder';
+      verdict = 'Solid Builder! Almost mastered — review the missed topics below.';
+      advice = 'Strong grasp of the core idea! Replay the matching interactive step for any topic bar below 100%, then try again.';
+      launchConfetti(55); sfxFanfare();
+    } else if (qScore >= 7) {
+      emoji = '🔧'; level = 'Getting There';
+      verdict = 'Getting There! Good start — revisit a couple of concepts hands-on.';
+      advice = 'Focus on the lowest topic bars below. Replay the Step 3 and Step 4 simulators and try predicting what happens before clicking Run!';
+    } else {
+      emoji = '🌱'; level = 'Starter';
+      verdict = 'Great First Try! Walk through Steps 1–5 together with the robot.';
+      advice = 'Don’t worry about the score yet! Act out P (rubber band) and D (brakes) right beside the robot, then try a fresh random quiz.';
+    }
+
+    const topicMap = new Map();
+    answers.forEach(a => {
+      if (!topicMap.has(a.topic)) topicMap.set(a.topic, { ok: 0, total: 0 });
+      const r = topicMap.get(a.topic); r.total++; if (a.isRight) r.ok++;
+    });
+    let weakest = 'None!', worstRatio = 1.01;
+    const topicsEl = document.getElementById('res-topics'); topicsEl.textContent = '';
+    topicMap.forEach((rec, topic) => {
+      const r = rec.ok / rec.total;
+      if (r < worstRatio && rec.ok < rec.total) { worstRatio = r; weakest = topic; }
+      const row = document.createElement('div'); row.className = 'topic-row';
+      const head = document.createElement('div'); head.className = 'tr-head';
+      const tName = document.createElement('span'); tName.textContent = topic;
+      const tVal = document.createElement('span'); tVal.textContent = `${rec.ok} / ${rec.total} (${Math.round(r * 100)}%)`;
+      head.append(tName, tVal);
+      const bg = document.createElement('div'); bg.className = 'bar-bg';
+      const fill = document.createElement('div'); fill.className = 'bar-fill';
+      fill.style.width = (r * 100) + '%';
+      fill.style.background = r >= 0.8 ? '#149663' : (r >= 0.5 ? '#d4a700' : '#dc4534');
+      bg.appendChild(fill); row.append(head, bg); topicsEl.appendChild(row);
+    });
+
+    document.getElementById('res-emoji').textContent = emoji;
+    document.getElementById('res-student').textContent = `Student: ${studentName} · Lab Stars: ${starsEarned.size}/6`;
+    document.getElementById('res-score').textContent = `${qScore} / 15`;
+    document.getElementById('res-pct').textContent = `${pct}% · ${level}`;
+    document.getElementById('res-verdict').textContent = verdict;
+    const mm = Math.floor(secs / 60), ss = secs % 60;
+    document.getElementById('res-time').textContent = `Completed in ${mm > 0 ? mm + 'm ' : ''}${ss}s`;
+    const advBox = document.getElementById('res-advice'); advBox.textContent = '';
+    const advB = document.createElement('strong'); advB.textContent = 'What to Try Next: ';
+    advBox.append(advB, document.createTextNode(advice + (weakest !== 'None!' ? ` Weakest topic to revisit: ${weakest}.` : '')));
+
+    sessionScores.push({ name: studentName, score: qScore, pct, level, weakest });
+    renderSessionBoard('session-board-end');
+    renderSessionBoard('session-board-start');
+
+    const revEl = document.getElementById('res-review'); revEl.textContent = '';
+    answers.forEach((a, i) => {
+      const card = document.createElement('div'); card.className = 'review-item ' + (a.isRight ? 'right' : 'missed');
+      const hdr = document.createElement('div'); hdr.style.fontWeight = '800';
+      hdr.textContent = `${a.isRight ? '✅' : '❌'} Q${i + 1} (${a.topic}): ${a.q}`;
+      const det = document.createElement('div'); det.style.fontSize = '0.92rem'; det.style.marginTop = '4px';
+      det.textContent = a.isRight ? `Your answer: ${a.chosen} — ${a.exp}` : `Your answer: ${a.chosen} | Correct: ${a.correct} — ${a.exp}`;
+      card.append(hdr, det); revEl.appendChild(card);
+    });
+
+    qActiveView.style.display = 'none';
+    qResultView.style.display = 'block';
+    document.getElementById('q-prog').style.width = '100%';
+  }
+
+  document.getElementById('q-start-btn').addEventListener('click', startQuiz);
+  document.getElementById('q-next').addEventListener('click', () => { sfxClick(); if (qIdx === 14) finishQuiz(); else { qIdx++; renderQuestion(); } });
+  document.getElementById('q-abort').addEventListener('click', () => { sfxClick(); qActiveView.style.display = 'none'; qStartView.style.display = 'block'; });
+  document.getElementById('res-retry').addEventListener('click', () => { sfxClick(); qResultView.style.display = 'none'; qStartView.style.display = 'block'; document.getElementById('student-name').value = ''; document.getElementById('student-name').focus(); });
+  document.getElementById('res-print').addEventListener('click', () => window.print());
+})();
+</script>
+</body>
+</html>

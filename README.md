@@ -9,18 +9,28 @@ Welcome to your central management repository for coaching FIRST LEGO League (FL
 ```text
 /Users/rami/Work/FLL/
 ├── README.md                      # Central hub navigation & quick links
+├── apps/                          # Interactive web apps for the team
+│   ├── lego-parts-quiz/           # LEGO parts quiz (10-question rounds, score tracking)
+│   ├── concept-quiz/              # FLL build concepts quiz (spatial orientation, Technic parts)
+│   └── student-introductions/     # Student introduction app
 ├── docs/
-│   ├── coach_handbook.md         # FLL Coaching rules, 4 Pillars & SPIKE Prime best practices
-│   └── season_timeline.md        # Season roadmap (Build, Code, Project, Tournament)
+│   ├── coach_handbook.md          # FLL Coaching rules, 4 Pillars & SPIKE Prime best practices
+│   ├── season_timeline.md         # Season roadmap (Build, Code, Project, Tournament)
+│   └── fll-founders-challenge-bioglow-EN.pdf  # Season challenge document
+├── robot/                         # SPIKE Prime robot programs (.llsp3) & PD lessons
+├── reference/                     # Building instructions PDFs & element overview
+├── assets/elements/               # Curated SPIKE Prime element images
+├── tools/                         # Element extraction & processing scripts (Python)
 ├── sessions/
 │   ├── meeting_01_meet_and_greet.md # Detailed lesson plan & agenda for Meet & Greet
+│   ├── Challenge_BIOGLOW_Session_*.pptx # Season session decks
 │   └── templates/
-│       └── session_template.md   # Template for future weekly team sessions
+│       └── session_template.md    # Template for future weekly team sessions
 └── slides/
     ├── generate_meet_and_greet.js # Editable PowerPoint generator (PptxGenJS)
     ├── meet_and_greet_editable.pptx # Generated editable presentation
-    ├── meet_and_greet.html       # Interactive modern slide presentation app
-    └── meet_and_greet.md         # Legacy Markdown slide source deck
+    ├── meet_and_greet.html        # Interactive modern slide presentation app
+    └── meet_and_greet.md          # Legacy Markdown slide source deck
 ```
 
 ---

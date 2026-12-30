@@ -1,0 +1,35 @@
+[
+  {
+    "mesh_name": "ld_bio_m15_compost_c4",
+    "file": "bio_m15_compost_c4.obj",
+    "color_code": 4,
+    "rgba": [
+      0.7058823529411765,
+      0.0,
+      0.0,
+      1.0
+    ]
+  },
+  {
+    "mesh_name": "ld_bio_m15_compost_c19",
+    "file": "bio_m15_compost_c19.obj",
+    "color_code": 19,
+    "rgba": [
+      0.8431372549019608,
+      0.7294117647058823,
+      0.5490196078431373,
+      1.0
+    ]
+  },
+  {
+    "mesh_name": "ld_bio_m15_compost_c27",
+    "file": "bio_m15_compost_c27.obj",
+    "color_code": 27,
+    "rgba": [
+      0.6470588235294118,
+      0.792156862745098,
+      0.09411764705882353,
+      1.0
+    ]
+  }
+]

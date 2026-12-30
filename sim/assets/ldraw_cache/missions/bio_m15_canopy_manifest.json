@@ -1,0 +1,46 @@
+[
+  {
+    "mesh_name": "ld_bio_m15_canopy_c0",
+    "file": "bio_m15_canopy_c0.obj",
+    "color_code": 0,
+    "rgba": [
+      0.10588235294117647,
+      0.16470588235294117,
+      0.20392156862745098,
+      1.0
+    ]
+  },
+  {
+    "mesh_name": "ld_bio_m15_canopy_c4",
+    "file": "bio_m15_canopy_c4.obj",
+    "color_code": 4,
+    "rgba": [
+      0.7058823529411765,
+      0.0,
+      0.0,
+      1.0
+    ]
+  },
+  {
+    "mesh_name": "ld_bio_m15_canopy_c71",
+    "file": "bio_m15_canopy_c71.obj",
+    "color_code": 71,
+    "rgba": [
+      0.5882352941176471,
+      0.5882352941176471,
+      0.5882352941176471,
+      1.0
+    ]
+  },
+  {
+    "mesh_name": "ld_bio_m15_canopy_c322",
+    "file": "bio_m15_canopy_c322.obj",
+    "color_code": 322,
+    "rgba": [
+      0.40784313725490196,
+      0.7647058823529411,
+      0.8862745098039215,
+      1.0
+    ]
+  }
+]

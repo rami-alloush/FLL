@@ -1,0 +1,35 @@
+[
+  {
+    "mesh_name": "ld_bio_m01_west_anchor_c0",
+    "file": "bio_m01_west_anchor_c0.obj",
+    "color_code": 0,
+    "rgba": [
+      0.10588235294117647,
+      0.16470588235294117,
+      0.20392156862745098,
+      1.0
+    ]
+  },
+  {
+    "mesh_name": "ld_bio_m01_west_anchor_c4",
+    "file": "bio_m01_west_anchor_c4.obj",
+    "color_code": 4,
+    "rgba": [
+      0.7058823529411765,
+      0.0,
+      0.0,
+      1.0
+    ]
+  },
+  {
+    "mesh_name": "ld_bio_m01_west_anchor_c72",
+    "file": "bio_m01_west_anchor_c72.obj",
+    "color_code": 72,
+    "rgba": [
+      0.39215686274509803,
+      0.39215686274509803,
+      0.39215686274509803,
+      1.0
+    ]
+  }
+]

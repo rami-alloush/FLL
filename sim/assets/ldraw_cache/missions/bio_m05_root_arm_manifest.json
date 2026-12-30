@@ -1,0 +1,57 @@
+[
+  {
+    "mesh_name": "ld_bio_m05_root_arm_c1",
+    "file": "bio_m05_root_arm_c1.obj",
+    "color_code": 1,
+    "rgba": [
+      0.11764705882352941,
+      0.35294117647058826,
+      0.6588235294117647,
+      1.0
+    ]
+  },
+  {
+    "mesh_name": "ld_bio_m05_root_arm_c2",
+    "file": "bio_m05_root_arm_c2.obj",
+    "color_code": 2,
+    "rgba": [
+      0.0,
+      0.5215686274509804,
+      0.16862745098039217,
+      1.0
+    ]
+  },
+  {
+    "mesh_name": "ld_bio_m05_root_arm_c4",
+    "file": "bio_m05_root_arm_c4.obj",
+    "color_code": 4,
+    "rgba": [
+      0.7058823529411765,
+      0.0,
+      0.0,
+      1.0
+    ]
+  },
+  {
+    "mesh_name": "ld_bio_m05_root_arm_c70",
+    "file": "bio_m05_root_arm_c70.obj",
+    "color_code": 70,
+    "rgba": [
+      0.37254901960784315,
+      0.19215686274509805,
+      0.03529411764705882,
+      1.0
+    ]
+  },
+  {
+    "mesh_name": "ld_bio_m05_root_arm_c308",
+    "file": "bio_m05_root_arm_c308.obj",
+    "color_code": 308,
+    "rgba": [
+      0.20784313725490197,
+      0.12941176470588237,
+      0.0,
+      1.0
+    ]
+  }
+]

@@ -1,0 +1,68 @@
+[
+  {
+    "mesh_name": "ld_bio_m13_trees_c2",
+    "file": "bio_m13_trees_c2.obj",
+    "color_code": 2,
+    "rgba": [
+      0.0,
+      0.5215686274509804,
+      0.16862745098039217,
+      1.0
+    ]
+  },
+  {
+    "mesh_name": "ld_bio_m13_trees_c4",
+    "file": "bio_m13_trees_c4.obj",
+    "color_code": 4,
+    "rgba": [
+      0.7058823529411765,
+      0.0,
+      0.0,
+      1.0
+    ]
+  },
+  {
+    "mesh_name": "ld_bio_m13_trees_c27",
+    "file": "bio_m13_trees_c27.obj",
+    "color_code": 27,
+    "rgba": [
+      0.6470588235294118,
+      0.792156862745098,
+      0.09411764705882353,
+      1.0
+    ]
+  },
+  {
+    "mesh_name": "ld_bio_m13_trees_c70",
+    "file": "bio_m13_trees_c70.obj",
+    "color_code": 70,
+    "rgba": [
+      0.37254901960784315,
+      0.19215686274509805,
+      0.03529411764705882,
+      1.0
+    ]
+  },
+  {
+    "mesh_name": "ld_bio_m13_trees_c71",
+    "file": "bio_m13_trees_c71.obj",
+    "color_code": 71,
+    "rgba": [
+      0.5882352941176471,
+      0.5882352941176471,
+      0.5882352941176471,
+      1.0
+    ]
+  },
+  {
+    "mesh_name": "ld_bio_m13_trees_c72",
+    "file": "bio_m13_trees_c72.obj",
+    "color_code": 72,
+    "rgba": [
+      0.39215686274509803,
+      0.39215686274509803,
+      0.39215686274509803,
+      1.0
+    ]
+  }
+]

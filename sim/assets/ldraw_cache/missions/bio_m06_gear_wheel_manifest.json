@@ -1,0 +1,46 @@
+[
+  {
+    "mesh_name": "ld_bio_m06_gear_wheel_c0",
+    "file": "bio_m06_gear_wheel_c0.obj",
+    "color_code": 0,
+    "rgba": [
+      0.10588235294117647,
+      0.16470588235294117,
+      0.20392156862745098,
+      1.0
+    ]
+  },
+  {
+    "mesh_name": "ld_bio_m06_gear_wheel_c19",
+    "file": "bio_m06_gear_wheel_c19.obj",
+    "color_code": 19,
+    "rgba": [
+      0.8431372549019608,
+      0.7294117647058823,
+      0.5490196078431373,
+      1.0
+    ]
+  },
+  {
+    "mesh_name": "ld_bio_m06_gear_wheel_c71",
+    "file": "bio_m06_gear_wheel_c71.obj",
+    "color_code": 71,
+    "rgba": [
+      0.5882352941176471,
+      0.5882352941176471,
+      0.5882352941176471,
+      1.0
+    ]
+  },
+  {
+    "mesh_name": "ld_bio_m06_gear_wheel_c72",
+    "file": "bio_m06_gear_wheel_c72.obj",
+    "color_code": 72,
+    "rgba": [
+      0.39215686274509803,
+      0.39215686274509803,
+      0.39215686274509803,
+      1.0
+    ]
+  }
+]

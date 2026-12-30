@@ -1,0 +1,24 @@
+[
+  {
+    "mesh_name": "ld_bio_m15_skylight_c4",
+    "file": "bio_m15_skylight_c4.obj",
+    "color_code": 4,
+    "rgba": [
+      0.7058823529411765,
+      0.0,
+      0.0,
+      1.0
+    ]
+  },
+  {
+    "mesh_name": "ld_bio_m15_skylight_c323",
+    "file": "bio_m15_skylight_c323.obj",
+    "color_code": 323,
+    "rgba": [
+      0.8274509803921568,
+      0.9490196078431372,
+      0.9176470588235294,
+      1.0
+    ]
+  }
+]

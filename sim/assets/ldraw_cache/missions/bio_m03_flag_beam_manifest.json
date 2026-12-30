@@ -1,0 +1,35 @@
+[
+  {
+    "mesh_name": "ld_bio_m03_flag_beam_c4",
+    "file": "bio_m03_flag_beam_c4.obj",
+    "color_code": 4,
+    "rgba": [
+      0.7058823529411765,
+      0.0,
+      0.0,
+      1.0
+    ]
+  },
+  {
+    "mesh_name": "ld_bio_m03_flag_beam_c14",
+    "file": "bio_m03_flag_beam_c14.obj",
+    "color_code": 14,
+    "rgba": [
+      0.9803921568627451,
+      0.7843137254901961,
+      0.0392156862745098,
+      1.0
+    ]
+  },
+  {
+    "mesh_name": "ld_bio_m03_flag_beam_c72",
+    "file": "bio_m03_flag_beam_c72.obj",
+    "color_code": 72,
+    "rgba": [
+      0.39215686274509803,
+      0.39215686274509803,
+      0.39215686274509803,
+      1.0
+    ]
+  }
+]

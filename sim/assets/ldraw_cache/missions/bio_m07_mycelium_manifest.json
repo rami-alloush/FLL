@@ -1,0 +1,24 @@
+[
+  {
+    "mesh_name": "ld_bio_m07_mycelium_c4",
+    "file": "bio_m07_mycelium_c4.obj",
+    "color_code": 4,
+    "rgba": [
+      0.7058823529411765,
+      0.0,
+      0.0,
+      1.0
+    ]
+  },
+  {
+    "mesh_name": "ld_bio_m07_mycelium_c15",
+    "file": "bio_m07_mycelium_c15.obj",
+    "color_code": 15,
+    "rgba": [
+      0.9568627450980393,
+      0.9568627450980393,
+      0.9568627450980393,
+      1.0
+    ]
+  }
+]

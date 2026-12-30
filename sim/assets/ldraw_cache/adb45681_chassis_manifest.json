@@ -1,0 +1,134 @@
+[
+  {
+    "mesh_name": "ld_adb45681_chassis_c0",
+    "file": "adb45681_chassis_c0.obj",
+    "color_code": 0,
+    "rgba": [
+      0.10588235294117647,
+      0.16470588235294117,
+      0.20392156862745098,
+      1.0
+    ]
+  },
+  {
+    "mesh_name": "ld_adb45681_chassis_c4",
+    "file": "adb45681_chassis_c4.obj",
+    "color_code": 4,
+    "rgba": [
+      0.7058823529411765,
+      0.0,
+      0.0,
+      1.0
+    ]
+  },
+  {
+    "mesh_name": "ld_adb45681_chassis_c14",
+    "file": "adb45681_chassis_c14.obj",
+    "color_code": 14,
+    "rgba": [
+      0.9803921568627451,
+      0.7843137254901961,
+      0.0392156862745098,
+      1.0
+    ]
+  },
+  {
+    "mesh_name": "ld_adb45681_chassis_c15",
+    "file": "adb45681_chassis_c15.obj",
+    "color_code": 15,
+    "rgba": [
+      0.9568627450980393,
+      0.9568627450980393,
+      0.9568627450980393,
+      1.0
+    ]
+  },
+  {
+    "mesh_name": "ld_adb45681_chassis_c47",
+    "file": "adb45681_chassis_c47.obj",
+    "color_code": 47,
+    "rgba": [
+      0.9882352941176471,
+      0.9882352941176471,
+      0.9882352941176471,
+      0.5019607843137255
+    ]
+  },
+  {
+    "mesh_name": "ld_adb45681_chassis_c71",
+    "file": "adb45681_chassis_c71.obj",
+    "color_code": 71,
+    "rgba": [
+      0.5882352941176471,
+      0.5882352941176471,
+      0.5882352941176471,
+      1.0
+    ]
+  },
+  {
+    "mesh_name": "ld_adb45681_chassis_c72",
+    "file": "adb45681_chassis_c72.obj",
+    "color_code": 72,
+    "rgba": [
+      0.39215686274509803,
+      0.39215686274509803,
+      0.39215686274509803,
+      1.0
+    ]
+  },
+  {
+    "mesh_name": "ld_adb45681_chassis_c85",
+    "file": "adb45681_chassis_c85.obj",
+    "color_code": 85,
+    "rgba": [
+      0.26666666666666666,
+      0.10196078431372549,
+      0.5686274509803921,
+      1.0
+    ]
+  },
+  {
+    "mesh_name": "ld_adb45681_chassis_c322",
+    "file": "adb45681_chassis_c322.obj",
+    "color_code": 322,
+    "rgba": [
+      0.40784313725490196,
+      0.7647058823529411,
+      0.8862745098039215,
+      1.0
+    ]
+  },
+  {
+    "mesh_name": "ld_adb45681_chassis_c334",
+    "file": "adb45681_chassis_c334.obj",
+    "color_code": 334,
+    "rgba": [
+      0.8745098039215686,
+      0.7568627450980392,
+      0.4627450980392157,
+      1.0
+    ]
+  },
+  {
+    "mesh_name": "ld_adb45681_chassis_c494",
+    "file": "adb45681_chassis_c494.obj",
+    "color_code": 494,
+    "rgba": [
+      0.8156862745098039,
+      0.8156862745098039,
+      0.8156862745098039,
+      1.0
+    ]
+  },
+  {
+    "mesh_name": "ld_adb45681_chassis_c511",
+    "file": "adb45681_chassis_c511.obj",
+    "color_code": 511,
+    "rgba": [
+      0.9568627450980393,
+      0.9568627450980393,
+      0.9568627450980393,
+      1.0
+    ]
+  }
+]

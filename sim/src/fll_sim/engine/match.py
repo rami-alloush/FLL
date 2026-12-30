@@ -90,6 +90,8 @@ class MatchReport:
     precision_points: int
     mission_score: ScoreReport
     total_points: int
+    equipment_inspection_passed: bool = False
+    equipment_inspection_points: int = 0
 
     def format_summary(self) -> str:
         status = "TIME EXPIRED" if self.timed_out else "COMPLETED"
@@ -110,14 +112,93 @@ class MatchReport:
             )
         lines.append("")
         lines.append(self.mission_score.format_table())
+        insp_label = "PASS" if self.equipment_inspection_passed else "FAIL"
+        lines.append(
+            f"  Equipment Inspection ({insp_label}): +{self.equipment_inspection_points} pts"
+        )
         lines.append(
             f"  Precision Tokens ({self.precision_tokens}/6): +{self.precision_points} pts"
         )
         lines.append(
             f"  GRAND TOTAL: {self.total_points} pts "
-            f"(missions={self.mission_score.total_points}, precision={self.precision_points})"
+            f"(missions={self.mission_score.total_points}, inspection={self.equipment_inspection_points}, precision={self.precision_points})"
         )
         return "\n".join(lines)
+
+
+def check_equipment_inspection(scene: FLLScene) -> tuple[bool, int, str]:
+    """Evaluates official BIOGLOW Equipment Inspection (+20 pts, Rulebook p. 8 & p. 12).
+
+    Passes when the robot, its attachments, and any team equipment (e.g. ``m13_keystone``)
+    fit completely inside one Launch Area quarter-circle (radius 490 mm at either bottom
+    mat corner) and under the 305 mm (12 in) height limit.
+    """
+    m, d = scene.model, scene.data
+    bodies = _robot_body_ids(m)
+    ks_bid = mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_BODY, "m13_keystone")
+    if ks_bid >= 0:
+        bodies.add(ks_bid)
+    if not bodies:
+        return (False, 0, "no robot body found")
+
+    pts_list: list[np.ndarray] = []
+    for g in range(m.ngeom):
+        if int(m.geom_bodyid[g]) not in bodies:
+            continue
+        is_col = m.geom_contype[g] != 0 or m.geom_conaffinity[g] != 0
+        gt = int(m.geom_type[g])
+        if not is_col and gt != int(mujoco.mjtGeom.mjGEOM_MESH):
+            continue
+        gp = d.geom_xpos[g]
+        gm = d.geom_xmat[g].reshape(3, 3)
+        gs = m.geom_size[g]
+        if gt == int(mujoco.mjtGeom.mjGEOM_MESH):
+            mid = m.geom_dataid[g]
+            v = m.mesh_vert[m.mesh_vertadr[mid] : m.mesh_vertadr[mid] + m.mesh_vertnum[mid]]
+            pts_list.append(v @ gm.T + gp)
+        elif gt == int(mujoco.mjtGeom.mjGEOM_BOX):
+            c = np.array([[sx, sy, sz] for sx in (-1, 1) for sy in (-1, 1) for sz in (-1, 1)]) * gs
+            pts_list.append(c @ gm.T + gp)
+        elif gt == int(mujoco.mjtGeom.mjGEOM_SPHERE):
+            r = gs[0]
+            pts_list.append(np.array([[sx * r, sy * r, sz * r] for sx in (-1, 1) for sy in (-1, 1) for sz in (-1, 1)]) + gp)
+        elif gt in (int(mujoco.mjtGeom.mjGEOM_CYLINDER), int(mujoco.mjtGeom.mjGEOM_CAPSULE)):
+            r = gs[0]
+            h = gs[1] + (r if gt == int(mujoco.mjtGeom.mjGEOM_CAPSULE) else 0.0)
+            c = np.array([[sx * r, sy * r, sz * h] for sx in (-1, 1) for sy in (-1, 1) for sz in (-1, 1)])
+            pts_list.append(c @ gm.T + gp)
+
+    if not pts_list:
+        return (False, 0, "no equipment geoms found")
+
+    all_pts = np.vstack(pts_list)
+    max_z = float(all_pts[:, 2].max())
+    if max_z > 0.305:
+        return (False, 0, f"height {max_z*1000:.1f}mm > 305mm limit")
+
+    # Left & Right Launch Area quarter-circles (radius 490 mm from mat SW/SE corners)
+    eps = 1e-4
+    left_r = np.hypot(all_pts[:, 0] - 0.181, all_pts[:, 1] - 0.0)
+    in_left = bool(
+        np.all(all_pts[:, 0] >= 0.181 - eps)
+        and np.all(all_pts[:, 1] >= 0.0 - eps)
+        and np.all(left_r <= 0.490 + eps)
+    )
+    right_r = np.hypot(all_pts[:, 0] - 2.181, all_pts[:, 1] - 0.0)
+    in_right = bool(
+        np.all(all_pts[:, 0] <= 2.181 + eps)
+        and np.all(all_pts[:, 1] >= 0.0 - eps)
+        and np.all(right_r <= 0.490 + eps)
+    )
+    if in_left:
+        return (True, 20, f"left launch area (max_r={float(left_r.max())*1000:.0f}mm, h={max_z*1000:.0f}mm)")
+    if in_right:
+        return (True, 20, f"right launch area (max_r={float(right_r.max())*1000:.0f}mm, h={max_z*1000:.0f}mm)")
+    return (
+        False,
+        0,
+        f"outside launch area (left_r={float(left_r.max())*1000:.0f}mm, right_r={float(right_r.max())*1000:.0f}mm, h={max_z*1000:.0f}mm)",
+    )
 
 
 def _robot_body_ids(model: mujoco.MjModel) -> set[int]:
@@ -197,6 +278,10 @@ class MatchRunner:
         match_limit_s: float = 150.0,
         initial_precision_tokens: int = 6,
         *,
+        include_equipment_inspection: bool = True,
+        enforce_no_equipment: bool = False,
+        opposing_m05_extended: bool | None = None,
+        opposing_m07_extended: bool | None = None,
         yaw_drift_dps: float = 0.0,
         sensor_noise: float = 0.0,
         enable_dc_torque_curve: bool = True,
@@ -214,6 +299,10 @@ class MatchRunner:
         self.m04_layout = int(m04_layout)
         self.match_limit_s = max(0.0, float(match_limit_s))
         self.initial_precision_tokens = max(0, min(6, int(initial_precision_tokens)))
+        self.include_equipment_inspection = bool(include_equipment_inspection)
+        self.enforce_no_equipment = bool(enforce_no_equipment)
+        self.opposing_m05_extended = opposing_m05_extended
+        self.opposing_m07_extended = opposing_m07_extended
         self.yaw_drift_dps = yaw_drift_dps
         self.sensor_noise = sensor_noise
         self.enable_dc_torque_curve = enable_dc_torque_curve
@@ -238,9 +327,16 @@ class MatchRunner:
         return build_scene(**kwargs)
 
     def _evaluate_score(self, scene: FLLScene) -> ScoreReport:
+        params = inspect.signature(evaluate_bioglow_score).parameters
         kwargs: dict[str, Any] = {"dock_assignment": self.dock_assignment}
-        if "m04_layout" in inspect.signature(evaluate_bioglow_score).parameters:
+        if "m04_layout" in params:
             kwargs["m04_layout"] = self.m04_layout
+        if "enforce_no_equipment" in params:
+            kwargs["enforce_no_equipment"] = self.enforce_no_equipment
+        if "opposing_m05_extended" in params:
+            kwargs["opposing_m05_extended"] = self.opposing_m05_extended
+        if "opposing_m07_extended" in params:
+            kwargs["opposing_m07_extended"] = self.opposing_m07_extended
         return evaluate_bioglow_score(scene, **kwargs)
 
     @staticmethod
@@ -255,6 +351,9 @@ class MatchRunner:
         match_time_s = 0.0
         timed_out = False
         persisted_state: dict[str, tuple[np.ndarray, np.ndarray]] | None = None
+        persisted_m04_left = False
+        equip_passed = False
+        equip_pts = 0
         last_scene: FLLScene | None = None
         current_score: ScoreReport | None = None
         prev_mission_pts = 0
@@ -302,8 +401,11 @@ class MatchRunner:
 
             # Rebuild scene with this launch's attachment & Launch Area pose
             scene = self._build_launch_scene(spec)
+            if idx == 0 and self.include_equipment_inspection:
+                equip_passed, equip_pts, _ = check_equipment_inspection(scene)
             if persisted_state is not None:
                 restore_mission_state(scene, persisted_state)
+                scene.m04_katydid_left_habitat = persisted_m04_left
             else:
                 baseline_score = self._evaluate_score(scene)
                 prev_mission_pts = baseline_score.total_points
@@ -350,7 +452,9 @@ class MatchRunner:
                 for (t, x, y, h) in sim_res.trajectory
             ]
 
-            # Persist exact mission & cargo joint state for the next launch
+            # Persist exact mission & cargo joint state (plus sticky M04 flag) for the next launch
+            scene.update_match_flags()
+            persisted_m04_left = bool(persisted_m04_left or scene.m04_katydid_left_habitat)
             persisted_state = capture_mission_state(scene)
             current_score = self._evaluate_score(scene)
             score_delta = current_score.total_points - prev_mission_pts
@@ -375,12 +479,14 @@ class MatchRunner:
 
         if last_scene is None or current_score is None:
             last_scene = self._build_launch_scene(None)
+            if self.include_equipment_inspection:
+                equip_passed, equip_pts, _ = check_equipment_inspection(last_scene)
             current_score = self._evaluate_score(last_scene)
 
         self.last_scene = last_scene
         prec_tokens = self.initial_precision_tokens
         prec_pts = precision_token_points(prec_tokens)
-        total_pts = current_score.total_points + prec_pts
+        total_pts = current_score.total_points + prec_pts + equip_pts
 
         return MatchReport(
             launches=launch_results,
@@ -391,4 +497,6 @@ class MatchRunner:
             precision_points=prec_pts,
             mission_score=current_score,
             total_points=total_pts,
+            equipment_inspection_passed=equip_passed,
+            equipment_inspection_points=equip_pts,
         )

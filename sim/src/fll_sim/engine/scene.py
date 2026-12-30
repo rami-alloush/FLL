@@ -352,6 +352,18 @@ def _generate_mjcf(
             f'            pos="0 0 {ch_z_center - 0.016:.4f}"\n'
             f'            size="{ch_hx:.4f} {ch_hy:.4f} {ch_hz * 0.55:.4f}"\n'
             f'            rgba="0.44 0.14 0.42 0.0" mass="0" friction="0.4 0.005 0.0005"/>\n'
+            f'      <geom name="chassis_fender_l" type="box"\n'
+            f'            pos="0.0180 0.0860 0.0460" size="0.0520 0.0060 0.0340"\n'
+            f'            rgba="0.1 0.1 0.1 0.0" mass="0" friction="0.18 0.002 0.0002"/>\n'
+            f'      <geom name="chassis_fender_r" type="box"\n'
+            f'            pos="0.0180 -0.0860 0.0460" size="0.0520 0.0060 0.0340"\n'
+            f'            rgba="0.1 0.1 0.1 0.0" mass="0" friction="0.18 0.002 0.0002"/>\n'
+            f'      <geom name="chassis_upper_hub" type="box"\n'
+            f'            pos="-0.0080 0.0000 0.0720" size="0.0800 0.0440 0.0230"\n'
+            f'            rgba="0.9 0.9 0.9 0.0" mass="0" friction="0.25 0.003 0.0003"/>\n'
+            f'      <geom name="chassis_sensor_guard" type="box"\n'
+            f'            pos="0.0720 0.0000 0.0240" size="0.0180 0.0460 0.0120"\n'
+            f'            rgba="0.9 0.9 0.9 0.0" mass="0" friction="0.30 0.003 0.0003"/>\n'
             + _ref_mesh_geoms_xml(adb_ref["adb_chassis"], indent="      ")
             + "\n" + _ref_mesh_geoms_xml(adb_ref["adb_frame_c"], indent="      ")
             + "\n" + _ref_mesh_geoms_xml(adb_ref["adb_frame_d"], indent="      ")
@@ -388,6 +400,18 @@ def _generate_mjcf(
             f'            pos="0 0 {ch_z_center - 0.016:.4f}"\n'
             f'            size="{ch_hx:.4f} {ch_hy:.4f} {ch_hz * 0.55:.4f}"\n'
             f'            rgba="0.44 0.14 0.42 0.0" mass="0" friction="0.4 0.005 0.0005"/>\n'
+            f'      <geom name="chassis_fender_l" type="box"\n'
+            f'            pos="0.0180 0.0860 0.0460" size="0.0520 0.0060 0.0340"\n'
+            f'            rgba="0.1 0.1 0.1 0.0" mass="0" friction="0.18 0.002 0.0002"/>\n'
+            f'      <geom name="chassis_fender_r" type="box"\n'
+            f'            pos="0.0180 -0.0860 0.0460" size="0.0520 0.0060 0.0340"\n'
+            f'            rgba="0.1 0.1 0.1 0.0" mass="0" friction="0.18 0.002 0.0002"/>\n'
+            f'      <geom name="chassis_upper_hub" type="box"\n'
+            f'            pos="-0.0080 0.0000 0.0720" size="0.0800 0.0440 0.0230"\n'
+            f'            rgba="0.9 0.9 0.9 0.0" mass="0" friction="0.25 0.003 0.0003"/>\n'
+            f'      <geom name="chassis_sensor_guard" type="box"\n'
+            f'            pos="0.0720 0.0000 0.0240" size="0.0180 0.0460 0.0120"\n'
+            f'            rgba="0.9 0.9 0.9 0.0" mass="0" friction="0.30 0.003 0.0003"/>\n'
             + format_colored_geom_xml(adb_vis["chassis"], prefix="adb_chassis", pos="0 0 0", use_material=True)
         )
         wheel_l_vis_xml = (
@@ -600,8 +624,10 @@ class FLLScene:
     mat_sampler: MatSampler
     mjcf_xml: str
     m04_layout: int = 0
+    m04_katydid_left_habitat: bool = False
     trajectory: list[tuple[float, float, float, float]] = field(default_factory=list)
     _led_geom_ids: list[int] = field(default_factory=list, repr=False)
+    _m04_katydid_bid: int = field(default=-1, init=False, repr=False)
 
     def __post_init__(self) -> None:
         self._led_geom_ids = []
@@ -609,6 +635,16 @@ class FLLScene:
             for col in range(5):
                 gid = mujoco.mj_name2id(self.model, mujoco.mjtObj.mjOBJ_GEOM, f"hub_led_{row}_{col}")
                 self._led_geom_ids.append(gid)
+        self._m04_katydid_bid = mujoco.mj_name2id(self.model, mujoco.mjtObj.mjOBJ_BODY, "m04_katydid")
+
+    def update_match_flags(self) -> None:
+        """Tracks sticky rulebook flags (e.g., M04 Update 01 katydid leaving leaf habitat)."""
+        if self._m04_katydid_bid < 0 or self.m04_katydid_left_habitat:
+            return
+        from fll_sim.missions.bioglow import is_m04_katydid_outside_habitat
+
+        if is_m04_katydid_outside_habitat(self):
+            self.m04_katydid_left_habitat = True
 
     @property
     def sim_time(self) -> float:
@@ -654,6 +690,7 @@ class FLLScene:
         self.data.qpos[qpos_adr : qpos_adr + 3] = [sx, sy, 0.0005]
         self.data.qpos[qpos_adr + 3 : qpos_adr + 7] = [np.cos(yaw_rad / 2.0), 0.0, 0.0, np.sin(yaw_rad / 2.0)]
         mujoco.mj_forward(self.model, self.data)
+        self.m04_katydid_left_habitat = False
         self.trajectory.clear()
 
     def robot_pose(self) -> tuple[float, float, float]:

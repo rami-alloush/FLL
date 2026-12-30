@@ -18,6 +18,7 @@ from fll_sim.engine.match import (
     LaunchSpec,
     MatchRunner,
     capture_mission_state,
+    check_equipment_inspection,
     precision_token_points,
     restore_mission_state,
 )
@@ -316,6 +317,17 @@ def test_ultrasonic_7_ray_cone_detects_off_center_obstacle_and_is_exact_on_flat_
             hal_obs.apply_controls(scene_obs.dt)
             mujoco.mj_step(scene_obs.model, scene_obs.data)
 
+        # At official Rz(6 deg) pose, the red Support Tie stands on the South side (y=0.736 m)
+        # so the -0.022 m ray legitimately detects m12_tie first; move m12_tie aside afterward
+        # to symmetrically verify both +/-0.022 m off-center echoes against the bare 16 mm trunk.
+        if lateral_offset_m < 0.0:
+            tie_cone_mm = hal_obs.distance_mm("F")
+            assert 140.0 < tie_cone_mm < 210.0, f"Expected South M12 support tie echo, got {tie_cone_mm:.1f} mm"
+            tie_jid = mujoco.mj_name2id(scene_obs.model, mujoco.mjtObj.mjOBJ_JOINT, "m12_tie_fj")
+            tie_qa = int(scene_obs.model.jnt_qposadr[tie_jid])
+            scene_obs.data.qpos[tie_qa : tie_qa + 3] = [0.10, 0.20, 0.05]
+            mujoco.mj_forward(scene_obs.model, scene_obs.data)
+
         # Verify single center ray misses the trunk and hits the East wall (> 400 mm away).
         # Uses the same geomgroup mask as the HAL: group-2 detail geoms are decorative
         # and must not register as obstacles for the ultrasonic cone check.
@@ -537,3 +549,43 @@ def test_cli_hud_line_formats_telemetry_snapshot():
     hud = _format_hud_line(hal.telemetry_snapshot(), 40)
     assert "pos=(" in hud
     assert "score= 40 pts" in hud
+
+
+def test_equipment_inspection_bonus_and_limits(tmp_path: Path):
+    create_builtin_attachments()
+
+    # 1. Legal Left Launch Area start with adb_dozer_blade + Bag 20 m13_keystone passes (+20 pts)
+    s_left = build_scene(spawn_x_m=0.34, spawn_y_m=0.24, spawn_heading_deg=0.0, attachment="adb_dozer_blade", missions=["M13"])
+    ok_l, pts_l, _ = check_equipment_inspection(s_left)
+    assert ok_l is True and pts_l == 20
+
+    # 2. Legal Right Launch Area start without keystone passes (+20 pts)
+    s_right = build_scene(spawn_x_m=2.02, spawn_y_m=0.24, spawn_heading_deg=180.0, attachment="adb_dozer_blade", missions=[])
+    ok_r, pts_r, _ = check_equipment_inspection(s_right)
+    assert ok_r is True and pts_r == 20
+
+    # 3. Mid-field spawn fails inspection (0 pts)
+    s_mid = build_scene(spawn_x_m=0.58, spawn_y_m=0.541, spawn_heading_deg=0.0, attachment="adb_dozer_blade", missions=[])
+    ok_m, pts_m, _ = check_equipment_inspection(s_mid)
+    assert ok_m is False and pts_m == 0
+
+    # 4. Over-height (> 305 mm) equipment fails inspection (0 pts)
+    s_tall = build_scene(spawn_x_m=0.34, spawn_y_m=0.24, spawn_heading_deg=0.0, missions=["M13"])
+    ks_jid = mujoco.mj_name2id(s_tall.model, mujoco.mjtObj.mjOBJ_JOINT, "m13_keystone_fj")
+    ks_qa = int(s_tall.model.jnt_qposadr[ks_jid])
+    s_tall.data.qpos[ks_qa : ks_qa + 3] = [0.235, 0.080, 0.315]
+    mujoco.mj_forward(s_tall.model, s_tall.data)
+    ok_t, pts_t, _ = check_equipment_inspection(s_tall)
+    assert ok_t is False and pts_t == 0
+
+    # 5. MatchRunner awards +20 pts Equipment Inspection bonus for a legal Launch Area start
+    wait_prog = _make_wait_program(tmp_path / "wait_insp.llsp3", "wait_insp", duration_s=0.2)
+    report = MatchRunner(
+        launches=[LaunchSpec(name="L1", llsp3_path=wait_prog, x_m=0.34, y_m=0.24, heading_deg=0.0)],
+        missions=["M10"],
+        initial_precision_tokens=6,
+    ).run()
+    assert report.equipment_inspection_passed is True
+    assert report.equipment_inspection_points == 20
+    assert report.total_points == report.mission_score.total_points + report.precision_points + 20
+    assert "Equipment Inspection (PASS): +20 pts" in report.format_summary()

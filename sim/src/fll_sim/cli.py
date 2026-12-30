@@ -27,7 +27,14 @@ from fll_sim.calibration import (
     render_trajectory_overlay,
     run_sim_calibration_suite,
 )
-from fll_sim.engine import LaunchSpec, MatchRunner, RobotProfile, build_scene
+from fll_sim.engine import (
+    CAMERA_MODES,
+    LaunchSpec,
+    MatchRunner,
+    RobotProfile,
+    build_scene,
+    run_interactive_drive,
+)
 from fll_sim.llsp3 import WordBlocksRuntime, load_llsp3
 from fll_sim.missions import ALL_MISSIONS, evaluate_bioglow_score, parse_dock_assignment
 from fll_sim.spike_hal import SpikeHAL
@@ -361,6 +368,61 @@ def _cmd_run(args: argparse.Namespace) -> None:
         print("\nExited cleanly.")
 
 
+def _cmd_drive(args: argparse.Namespace) -> None:
+    _ensure_builtin_attachments(args.attachment)
+    profile = RobotProfile.load(Path(args.robot) if args.robot else None)
+    docks = parse_dock_assignment(args.docks)
+    scene = build_scene(
+        profile=profile,
+        spawn_x_m=args.x,
+        spawn_y_m=args.y,
+        spawn_heading_deg=args.heading,
+        attachment=args.attachment,
+        missions=args.missions,
+        dock_assignment=docks,
+        m04_layout=args.m04_layout,
+    )
+    hal = SpikeHAL(scene)
+
+    print(
+        f"Interactive Drive Mode (robot={profile.name}, attachment={args.attachment}, "
+        f"missions={args.missions}, drive_speed={args.drive_speed:.0f}%)"
+    )
+    print(
+        "  Controls: WASD / Arrow keys = Drive | Q/E (U/J) = Port C | Z/C (O/L) = Port D | "
+        "Shift = Precision | -/= = Speed | V = Camera | Space = Pause | R = Reset | Esc = Quit"
+    )
+    score = run_interactive_drive(
+        scene,
+        hal,
+        spawn_x_m=args.x,
+        spawn_y_m=args.y,
+        spawn_heading_deg=args.heading,
+        dock_assignment=docks,
+        m04_layout=args.m04_layout,
+        drive_speed_pct=args.drive_speed,
+        arm_speed_pct=args.arm_speed,
+        sim_speed=args.speed,
+        camera_mode=args.camera,
+        show_trail=not args.no_trail,
+        show_hud=not args.no_hud,
+    )
+    x, y, h = scene.robot_pose()
+    print(
+        f"\nDrive session ended at t={scene.sim_time:.2f}s | "
+        f"pose=({x:.3f} m, {y:.3f} m, {h:.1f} deg)"
+    )
+    if score.missions:
+        print(score.format_table())
+    if args.overlay and scene.trajectory:
+        out_png = render_trajectory_overlay(
+            scene.trajectory,
+            args.overlay,
+            title=f"Interactive Drive ({score.total_points} pts)",
+        )
+        print(f"Saved trajectory overlay -> {out_png}")
+
+
 def _run_one_batch(
     task: tuple[
         str, str | None, float, float, float, float, float, str | None, list[str], float, int, str, str, str | None, int
@@ -568,6 +630,29 @@ def main() -> None:
     p_run.add_argument("--speed", type=float, default=1.0, help="Viewer playback speed multiplier")
     p_run.add_argument("--max-time", type=float, default=60.0, help="Max simulated seconds")
     p_run.set_defaults(func=_cmd_run)
+
+    p_drv = sub.add_parser("drive", help="Interactively drive the robot with keyboard controls in 3D")
+    p_drv.add_argument("--robot", type=str, default=None, help="Path to robot YAML profile")
+    p_drv.add_argument(
+        "--attachment",
+        type=str,
+        default="adb_dozer_blade",
+        help="adb_dozer_blade, dual_fork_lifter, wide_plow_sweeper, default, or path",
+    )
+    p_drv.add_argument("--missions", type=str, default="all", help=f"'all', 'none', or comma list ({','.join(ALL_MISSIONS)})")
+    p_drv.add_argument("--docks", type=str, default=None, help="Interchangeable dock map, e.g. 'M13=mine,M14=farm,M15=city'")
+    p_drv.add_argument("--m04-layout", type=int, choices=[0, 1, 2], default=0, help="M04 katydid slot: 0=west, 1=center, 2=east")
+    p_drv.add_argument("--x", type=float, default=None, help="Spawn X (m)")
+    p_drv.add_argument("--y", type=float, default=None, help="Spawn Y (m)")
+    p_drv.add_argument("--heading", type=float, default=None, help="Spawn heading CW deg from +X")
+    p_drv.add_argument("--drive-speed", type=float, default=55.0, help="Initial drive speed %% (10-100, adjust live with -/=)")
+    p_drv.add_argument("--arm-speed", type=float, default=45.0, help="Attachment motor speed %% for ports C/D (10-100)")
+    p_drv.add_argument("--speed", type=float, default=1.0, help="Simulation time scale multiplier")
+    p_drv.add_argument("--camera", choices=list(CAMERA_MODES), default="overview", help="Initial camera view (cycle live with V)")
+    p_drv.add_argument("--overlay", type=Path, default=None, help="Save top-down BIOGLOW mat path overlay PNG on exit")
+    p_drv.add_argument("--no-trail", action="store_true", help="Disable live 3D trajectory breadcrumb trail")
+    p_drv.add_argument("--no-hud", action="store_true", help="Hide controls cheat-sheet HUD on startup (toggle with H)")
+    p_drv.set_defaults(func=_cmd_drive)
 
     p_batch = sub.add_parser("batch", help="Run parallel Monte Carlo robustness sweep")
     p_batch.add_argument("llsp3", type=Path)

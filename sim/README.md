@@ -7,6 +7,9 @@ Studio-rendered 3D MuJoCo physics simulator for **FIRST LEGO League BIOGLOW™ (
 ```bash
 cd /home/rami/Work/FLL/sim
 
+# Drive the robot interactively with keyboard controls (WASD/Arrows, Q/E Port C, Z/C Port D)
+uv run fll-sim drive --attachment adb_dozer_blade --missions all
+
 # Watch Scrimmage 3 (Move To L2) in studio 3D viewer with 4K shadows, live 5x5 LEDs & 3D trail
 uv run fll-sim run "../robot/Scrimmage 3.llsp3" \
   --attachment adb_dozer_blade --missions all --x 0.35 --y 0.22 --heading -90

@@ -654,6 +654,8 @@ class SpikeHAL:
 
     def apply_controls(self, dt: float) -> None:
         """Runs closed-loop motor PID, DC back-EMF curve, backlash, stall detection, and writes torques."""
+        if hasattr(self.scene, "update_match_flags"):
+            self.scene.update_match_flags()
         self._update_continuous_yaw()
         half_lash = 0.5 * self.backlash_deg
 

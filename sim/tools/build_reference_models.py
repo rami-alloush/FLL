@@ -63,6 +63,7 @@ MODEL_FILES = [
     "m13.mpd",
     "m14.mpd",
     "m15.mpd",
+    "keystone-parrot.mpd",
 ]
 
 LDU_TO_MM = 0.4  # 1 LDU = 0.4 mm
@@ -529,15 +530,31 @@ def build_m01(
 ) -> dict[str, dict[int, tuple[np.ndarray, np.ndarray]]]:
     ab = AssemblyBuilder(lib_main)
     refs = root_refs(lib_main, "m01.ldr")
-    west = set(range(1, 20)) | {45, 46, 47}
+    west = set(range(1, 17))
+    bar_a = {17, 18, 19, 45, 46, 47}
     drone = set(range(20, 45))
+    bar_b = {48, 49, 50, 82, 83, 84}
+    turntable_base = {68, 69}
+    chair = set(range(51, 68)) | set(range(70, 82))
     track_off = mm_pt(4.126, 87.978, 0.0)
     for i, it in enumerate(refs, start=1):
         if i in west:
-            body, off = "m01_west_anchor", track_off
+            # m01_scan_marker sits at (-263.0, 0, 0) in m01_track_base at qpos=0
+            body, off = "m01_west_anchor", track_off + mm_pt(263.0, 0.0, 0.0)
+        elif i in bar_a:
+            # m01_bar_a pivot sits at (0, 0, 34.4) in m01_track_base at qpos=0
+            body, off = "m01_bar_a", track_off - mm_pt(0.0, 0.0, 34.4)
         elif i in drone:
-            # drone body sits at z=+0.025 inside track_base -> subtract it
-            body, off = "m01_drone", track_off + mm_pt(0, 0, -25)
+            # m01_drone sits at (0, 0, 25.0) in m01_track_base at qpos=0
+            body, off = "m01_drone", track_off - mm_pt(0.0, 0.0, 25.0)
+        elif i in bar_b:
+            # m01_bar_b East pivot sits at (+263.0, 0, 15.2) in m01_track_base at qpos=0
+            body, off = "m01_bar_b", track_off - mm_pt(263.0, 0.0, 15.2)
+        elif i in chair:
+            # m01_chair turntable top sits at (+263.0, 0, 8.0) in m01_track_base at qpos=0
+            body, off = "m01_chair", track_off - mm_pt(263.0, 0.0, 8.0)
+        elif i in turntable_base:
+            body, off = "m01_east_turntable", track_off
         else:
             body, off = "m01_east_turntable", track_off
         ab.add_instance(it, RT(np.eye(3), off), body)
@@ -576,9 +593,9 @@ def build_m02(lib: LDrawLibrary) -> dict[str, dict[int, tuple[np.ndarray, np.nda
     Rm = Rz(-45.5)
     R_inv = Rz(math.degrees(-0.785))  # inverse of stalk_base euler z=+0.785 rad
     seed_ranges = {
-        "m02_seed_1": (set(range(43, 53)), mm_pt(-21, 21, 151.5)),
-        "m02_seed_2": (set(range(53, 60)), mm_pt(0, 0, 151.5)),
-        "m02_seed_3": (set(range(117, 124)), mm_pt(21, -21, 151.5)),
+        "m02_seed_1": (set(range(43, 53)), mm_pt(0.0, -34.5, 90.0)),
+        "m02_seed_2": (set(range(53, 60)), mm_pt(-33.5, -11.0, 117.3)),
+        "m02_seed_3": (set(range(117, 124)), mm_pt(-6.0, -50.5, 122.2)),
     }
     seed_of = {i: (k, off) for k, (idx, off) in seed_ranges.items() for i in idx}
     for i, it in enumerate(refs, start=1):
@@ -604,23 +621,34 @@ def build_m02(lib: LDrawLibrary) -> dict[str, dict[int, tuple[np.ndarray, np.nda
 def build_m03(lib: LDrawLibrary) -> dict[str, dict[int, tuple[np.ndarray, np.ndarray]]]:
     ab = AssemblyBuilder(lib)
     refs = root_refs(lib, "m03.ldr")
-
-    def assign(i: int) -> str:
-        if 21 <= i <= 44 or i >= 66 or i in (45, 56):
-            return "m03_rock"
-        if i in (46, 47, 48, 59, 60, 61, 11, 12, 13, 14):
-            return "m03_flag_beam"
-        return "m03_base"
-
-    Rm = Rz(90.0)
+    Rm = Rz(181.0)
+    piv_flag = mm_pt(48.0, -16.0, 6.0)
+    R_flag = Rx(-50.0)
+    M_flag_pre = RT(Rm) @ RT(R_flag, piv_flag - R_flag @ piv_flag)
     body_pos = {
         "m03_base": np.zeros(3),
-        "m03_rock": mm_pt(-44, 0, 24),
-        "m03_flag_beam": mm_pt(42, -42, 22),
+        "m03_link": mm_pt(0.0, 0.0, 12.0),
+        "m03_rock": mm_pt(0.0, -27.1, 29.0),
+        "m03_levers": mm_pt(0.4, -24.0, 44.0),
+        "m03_flag": mm_pt(-48.3, 15.2, 6.0),
     }
+
     for i, it in enumerate(refs, start=1):
-        body = assign(i)
-        M = RT(Rm, -body_pos[body])
+        if 11 <= i <= 14:
+            body = "m03_flag"
+            M = RT(np.eye(3), -body_pos[body]) @ M_flag_pre
+        elif i in (46, 47, 48, 59, 60, 61):
+            body = "m03_levers"
+            M = RT(Rm, -body_pos[body])
+        elif i in (45, 56):
+            body = "m03_link"
+            M = RT(Rm, -body_pos[body])
+        elif 21 <= i <= 44 or i >= 66:
+            body = "m03_rock"
+            M = RT(Rm, -body_pos[body])
+        else:
+            body = "m03_base"
+            M = RT(Rm, -body_pos[body])
         ab.add_instance(it, M, body)
     return ab.result()
 
@@ -727,16 +755,28 @@ def build_m06m07(lib: LDrawLibrary) -> dict[str, dict[int, tuple[np.ndarray, np.
             # then into ant body-local (subtract ant pos)
             M = RT(np.eye(3), -ant_pos) @ Rm @ RT(np.eye(3), mm_pt(-65, 0, 0))
             ab.add_instance(it, M, "m06_ant")
+        elif 63 <= i <= 76:
+            ab.add_instance(it, RT(np.eye(3), -mm_pt(-15.7, 17.4, 24.8)) @ Rm, "m06_camshaft")
         elif 84 <= i <= 87:
             ab.add_instance(it, RT(np.eye(3), mm_pt(48, 42, -36)) @ Rm, "m06_gear_wheel")
+        elif 154 <= i <= 157:
+            ab.add_instance(it, RT(np.eye(3), -mm_pt(-36.1, -3.0, 62.0)) @ Rm, "m06_frag_1")
+        elif 158 <= i <= 161:
+            ab.add_instance(it, RT(np.eye(3), -mm_pt(-24.8, 8.35, 62.0)) @ Rm, "m06_frag_2")
+        elif 162 <= i <= 165:
+            ab.add_instance(it, RT(np.eye(3), -mm_pt(-7.8, 25.3, 74.0)) @ Rm, "m06_frag_3")
+        elif 166 <= i <= 169:
+            ab.add_instance(it, RT(np.eye(3), -mm_pt(3.5, 36.6, 58.0)) @ Rm, "m06_frag_4")
         elif i <= 169:
             ab.add_instance(it, Rm, "m06_nest")
         elif i <= 193:
             ab.add_instance(it, Rm, "m07_tower")
         elif i == 194:
-            ab.add_instance(it, RT(np.eye(3), mm_pt(-53, 52, -52)) @ Rm, "m07_mycelium")
+            # 194 = m07-handle.ldr (release handle bar on m07_scissor body)
+            ab.add_instance(it, RT(np.eye(3), -mm_pt(61.6, -19.2, 57.6)) @ Rm, "m07_scissor_arm")
         elif i == 195:
-            ab.add_instance(it, RT(np.eye(3), mm_pt(-53, -14, -48)) @ Rm, "m07_scissor_arm")
+            # 195 = m07-trap.ldr (white mycelium web trap on m07_mycelium body)
+            ab.add_instance(it, RT(np.eye(3), -mm_pt(61.6, 2.5, 110.3)) @ Rm, "m07_mycelium")
         else:
             ab.add_instance(it, Rm, "m06_nest")
     return ab.result()
@@ -772,22 +812,31 @@ def build_m08m09(lib: LDrawLibrary) -> dict[str, dict[int, tuple[np.ndarray, np.
 
 def build_m10(lib: LDrawLibrary, which: str) -> dict[str, dict[int, tuple[np.ndarray, np.ndarray]]]:
     ab = AssemblyBuilder(lib)
-    root = "m10a.ldr" if which == "m10a" else "m10b.ldr"
-    off = mm_pt(44, 0, 32) if which == "m10a" else mm_pt(-59, 0, 48)
-    body = "m10_snail" if which == "m10a" else "m10_spider"
+    if which == "m10a":
+        root = "m10a.ldr"
+        body = "m10_snail"
+        M = RT(np.eye(3), -mm_pt(-30.0, -54.5, 32.0)) @ RT(Rz(240.0))
+    else:
+        root = "m10b.ldr"
+        body = "m10_spider"
+        M = RT(np.eye(3), -mm_pt(-49.4, -40.9, 40.0)) @ RT(Rz(45.0))
     for it in root_refs(lib, root):
-        ab.add_instance(it, RT(np.eye(3), -off), body)
+        ab.add_instance(it, M, body)
     return ab.result()
 
 
 def build_m11(lib: LDrawLibrary) -> dict[str, dict[int, tuple[np.ndarray, np.ndarray]]]:
     ab = AssemblyBuilder(lib)
     refs = root_refs(lib, "m11.ldr")
+    Rm11 = Rz(-44.5)
+    seed_off = Rm11 @ mm_pt(-13.7, -70.3, 99.7)
     for i, it in enumerate(refs, start=1):
         if i <= 14:
-            ab.add_instance(it, T3(-mm_pt(48, 0, 17)), "m11_cover")
+            ab.add_instance(it, T3(-mm_pt(42.3, 23.8, 8.8)), "m11_cover")
+        elif 101 <= i <= 110:
+            ab.add_instance(it, RT(np.eye(3), -seed_off) @ RT(Rm11), "m11_seed")
         else:
-            ab.add_instance(it, RT(np.eye(3), -mm_pt(14, 0, 0)), "m11_base")
+            ab.add_instance(it, RT(np.eye(3), np.zeros(3)), "m11_base")
     return ab.result()
 
 
@@ -797,35 +846,46 @@ def build_m12(
     ab = AssemblyBuilder(lib_main)
     refs = root_refs(lib_main, "m12.ldr")
     # cane pre-rotation: -111.6 deg about source X axis through (12,40,8.8) in P_mm
-    pivot = mm_pt(12, 40, 8.8)
+    pivot = mm_pt(12.0, 40.0, 8.8)
     cane_R = Rx(-111.6)
     cane_T = pivot - cane_R @ pivot  # v' = cane_R @ v + cane_T
-    Rz90 = Rz(90.0)
-    cane_pos = mm_pt(-38, 16, 20)   # m12_cane pos in tree frame, mm
-    cane_body_R = Rz(math.degrees(-0.40))  # inverse of body euler z=+0.40 rad
-    cane_M = RT(cane_body_R, np.zeros(3)) @ RT(np.eye(3), -cane_pos) @ RT(Rz90, np.zeros(3)) @ RT(cane_R, cane_T)
+    Rm = Rz(6.0)
+    cane_M = RT(np.eye(3), -mm_pt(7.8, 41.0, 8.8)) @ RT(Rm) @ RT(cane_R, cane_T)
+    tie_M = RT(np.eye(3), -mm_pt(2.3, -23.0, 49.2)) @ RT(Rm)
+    seed_M = RT(np.eye(3), -mm_pt(-91.3, -15.2, 22.2)) @ RT(Rm)
     for i, it in enumerate(refs, start=1):
         if 59 <= i <= 70:
             ab.add_instance(it, cane_M, "m12_cane")
-        elif 71 <= i <= 109:
-            M = RT(np.eye(3), -mm_pt(0, -34, 42)) @ RT(Rz90, np.zeros(3))
-            ab.add_instance(it, M, "m12_tie")
+        elif 71 <= i <= 86:
+            ab.add_instance(it, tie_M, "m12_tie")
+        elif 87 <= i <= 109:
+            # Static chain omitted; replaced with live MuJoCo spatial tendon tether
+            continue
+        elif 110 <= i <= 116:
+            ab.add_instance(it, seed_M, "m12_seed")
         else:
-            M = RT(Rz90, np.zeros(3))
-            ab.add_instance(it, M, "m12_tree")
-    # m12-post (separate MPD)
+            ab.add_instance(it, RT(Rm), "m12_tree")
+    # m12-post (separate MPD, aligned North-South via Rz(90.0))
     post_refs = root_refs(lib_post, "m12-post.ldr")
+    M_post = RT(np.eye(3), -mm_pt(88.0, 60.0, 0.0)) @ RT(Rz(90.0))
     for it in post_refs:
         tmp: dict[int, ColorMesh] = {}
         gather_instance(lib_post, it, tmp)
-        M = RT(np.eye(3), mm_pt(-60, 88, 0))
         for color, cm in tmp.items():
             v, f = cm.arrays()
             if len(v) == 0:
                 continue
-            v_local = apply4(M, ldu_to_mm(v)) * 0.001
+            v_local = apply4(M_post, ldu_to_mm(v)) * 0.001
             cm2 = ab.bodies.setdefault("m12_post", {}).setdefault(color, ColorMesh())
             cm2.add(v_local, f)
+    return ab.result()
+
+
+def build_keystone(lib: LDrawLibrary) -> dict[str, dict[int, tuple[np.ndarray, np.ndarray]]]:
+    ab = AssemblyBuilder(lib)
+    M = RT(np.eye(3), -mm_pt(0.0, 0.0, 23.2))
+    for it in root_refs(lib, "keystone-parrot.ldr"):
+        ab.add_instance(it, M, "m13_keystone")
     return ab.result()
 
 
@@ -834,7 +894,7 @@ def build_m13(lib: LDrawLibrary) -> dict[str, dict[int, tuple[np.ndarray, np.nda
     refs = root_refs(lib, "m13.ldr")
     for i, it in enumerate(refs, start=1):
         if 77 <= i <= 130:
-            ab.add_instance(it, RT(np.eye(3), -mm_pt(12, 0, 48)), "m13_trees")
+            ab.add_instance(it, RT(np.eye(3), -mm_pt(0.0, 0.0, 48.0)), "m13_trees")
         else:
             ab.add_instance(it, RT(np.eye(3), np.zeros(3)), "m13_dock")
     return ab.result()
@@ -864,32 +924,30 @@ def build_m14(lib: LDrawLibrary) -> dict[str, dict[int, tuple[np.ndarray, np.nda
 def build_m15(lib: LDrawLibrary) -> dict[str, dict[int, tuple[np.ndarray, np.ndarray]]]:
     ab = AssemblyBuilder(lib)
     refs = root_refs(lib, "m15.ldr")
+    # Canonical native P_mm dock frame (matches M13 & M14; front=-Y, back=+Y)
     base_off = mm_pt(13.362, 6.418, 0.0)
-    Rm = Rz(90.0)
-    # V' = Rz(90) @ (Pmm - base_off); body-local = V' - body_pos
-    M_base = RT(np.eye(3), -base_off)          # subtract dock offset first (P_mm space)
+    M_base = RT(np.eye(3), -base_off)
     body_pos = {
         "m15_building": np.zeros(3),
-        "m15_canopy": mm_pt(-6, 0, 82),
-        "m15_skylight": mm_pt(-72, 12, 72),
-        "m15_compost": mm_pt(16, -56, 12),
+        "m15_canopy": mm_pt(-36.0, 48.0, 69.6),
+        "m15_skylight": mm_pt(20.0, 40.0, 57.6),
+        "m15_compost": mm_pt(-23.4, -44.0, 18.4),
     }
 
     for i, it in enumerate(refs, start=1):
         if 52 <= i <= 77:
             body = "m15_compost"
-            M = RT(np.eye(3), -body_pos[body]) @ RT(Rm, np.zeros(3)) @ M_base
+            M = RT(np.eye(3), -body_pos[body]) @ M_base
         elif 118 <= i <= 132:
             body = "m15_skylight"
-            # first shift P.y += 40 mm (before the dock offset subtraction)
-            M_pre = RT(np.eye(3), mm_pt(0, 40, 0)) @ M_base
-            M = RT(np.eye(3), -body_pos[body]) @ RT(Rm, np.zeros(3)) @ M_pre
+            # Pre-shift +40 mm along +Y (pulled out behind back wall)
+            M = RT(np.eye(3), -body_pos[body]) @ M_base @ RT(np.eye(3), mm_pt(0.0, 40.0, 0.0))
         elif 177 <= i <= 194 and i != 179:
             body = "m15_canopy"
-            M = RT(np.eye(3), -body_pos[body]) @ RT(Rm, np.zeros(3)) @ M_base
+            M = RT(np.eye(3), -body_pos[body]) @ M_base
         else:
             body = "m15_building"
-            M = RT(np.eye(3), -body_pos[body]) @ RT(Rm, np.zeros(3)) @ M_base
+            M = RT(np.eye(3), -body_pos[body]) @ M_base
         ab.add_instance(it, M, body)
     return ab.result()
 
@@ -1013,6 +1071,8 @@ def write_outputs(
     color_table: dict[int, tuple[tuple[int, int, int], float]],
 ) -> dict:
     BUILD_DIR.mkdir(parents=True, exist_ok=True)
+    for old_msh in BUILD_DIR.glob("build_*.msh"):
+        old_msh.unlink()
     index: dict[str, list[dict]] = {}
     stats = {"meshes": 0, "verts": 0, "faces": 0}
     for asm, colors in sorted(assemblies.items()):
@@ -1147,6 +1207,8 @@ def main() -> int:
     assemblies.update(build_m12(lib_for("m12.mpd"), lib_for("m12-post.mpd")))
     print("[build] m13 ...", flush=True)
     assemblies.update(build_m13(lib_for("m13.mpd")))
+    print("[build] keystone-parrot ...", flush=True)
+    assemblies.update(build_keystone(lib_for("keystone-parrot.mpd")))
     print("[build] m14 ...", flush=True)
     assemblies.update(build_m14(lib_for("m14.mpd")))
     print("[build] m15 ...", flush=True)

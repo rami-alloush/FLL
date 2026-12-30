@@ -300,6 +300,168 @@
     "faces": 780
    }
   ],
+  "m01_bar_a": [
+   {
+    "mesh": "build_m01_bar_a_c0",
+    "file": "build_m01_bar_a_c0.msh",
+    "color": 0,
+    "rgba": [
+     0.1059,
+     0.1647,
+     0.2039,
+     1.0
+    ],
+    "verts": 1336,
+    "faces": 1964
+   }
+  ],
+  "m01_bar_b": [
+   {
+    "mesh": "build_m01_bar_b_c0",
+    "file": "build_m01_bar_b_c0.msh",
+    "color": 0,
+    "rgba": [
+     0.1059,
+     0.1647,
+     0.2039,
+     1.0
+    ],
+    "verts": 1352,
+    "faces": 1964
+   }
+  ],
+  "m01_chair": [
+   {
+    "mesh": "build_m01_chair_c0",
+    "file": "build_m01_chair_c0.msh",
+    "color": 0,
+    "rgba": [
+     0.1059,
+     0.1647,
+     0.2039,
+     1.0
+    ],
+    "verts": 532,
+    "faces": 835
+   },
+   {
+    "mesh": "build_m01_chair_c3",
+    "file": "build_m01_chair_c3.msh",
+    "color": 3,
+    "rgba": [
+     0.0235,
+     0.6157,
+     0.6235,
+     1.0
+    ],
+    "verts": 520,
+    "faces": 894
+   },
+   {
+    "mesh": "build_m01_chair_c14",
+    "file": "build_m01_chair_c14.msh",
+    "color": 14,
+    "rgba": [
+     0.9804,
+     0.7843,
+     0.0392,
+     1.0
+    ],
+    "verts": 1784,
+    "faces": 2676
+   },
+   {
+    "mesh": "build_m01_chair_c15",
+    "file": "build_m01_chair_c15.msh",
+    "color": 15,
+    "rgba": [
+     0.9569,
+     0.9569,
+     0.9569,
+     1.0
+    ],
+    "verts": 298,
+    "faces": 514
+   },
+   {
+    "mesh": "build_m01_chair_c27",
+    "file": "build_m01_chair_c27.msh",
+    "color": 27,
+    "rgba": [
+     0.6471,
+     0.7922,
+     0.0941,
+     1.0
+    ],
+    "verts": 392,
+    "faces": 578
+   },
+   {
+    "mesh": "build_m01_chair_c47",
+    "file": "build_m01_chair_c47.msh",
+    "color": 47,
+    "rgba": [
+     0.9882,
+     0.9882,
+     0.9882,
+     0.502
+    ],
+    "verts": 312,
+    "faces": 544
+   },
+   {
+    "mesh": "build_m01_chair_c70",
+    "file": "build_m01_chair_c70.msh",
+    "color": 70,
+    "rgba": [
+     0.3725,
+     0.1922,
+     0.0353,
+     1.0
+    ],
+    "verts": 157,
+    "faces": 228
+   },
+   {
+    "mesh": "build_m01_chair_c71",
+    "file": "build_m01_chair_c71.msh",
+    "color": 71,
+    "rgba": [
+     0.5882,
+     0.5882,
+     0.5882,
+     1.0
+    ],
+    "verts": 2830,
+    "faces": 4076
+   },
+   {
+    "mesh": "build_m01_chair_c72",
+    "file": "build_m01_chair_c72.msh",
+    "color": 72,
+    "rgba": [
+     0.3922,
+     0.3922,
+     0.3922,
+     1.0
+    ],
+    "verts": 588,
+    "faces": 980
+   },
+   {
+    "mesh": "build_m01_chair_c297",
+    "file": "build_m01_chair_c297.msh",
+    "color": 297,
+    "rgba": [
+     0.6667,
+     0.498,
+     0.1804,
+     1.0
+    ],
+    "verts": 296,
+    "faces": 560
+   }
+  ],
   "m01_drone": [
    {
     "mesh": "build_m01_drone_c0",
@@ -417,86 +579,8 @@
      0.2039,
      1.0
     ],
-    "verts": 2834,
-    "faces": 4023
-   },
-   {
-    "mesh": "build_m01_east_turntable_c3",
-    "file": "build_m01_east_turntable_c3.msh",
-    "color": 3,
-    "rgba": [
-     0.0235,
-     0.6157,
-     0.6235,
-     1.0
-    ],
-    "verts": 520,
-    "faces": 894
-   },
-   {
-    "mesh": "build_m01_east_turntable_c14",
-    "file": "build_m01_east_turntable_c14.msh",
-    "color": 14,
-    "rgba": [
-     0.9804,
-     0.7843,
-     0.0392,
-     1.0
-    ],
-    "verts": 1784,
-    "faces": 2676
-   },
-   {
-    "mesh": "build_m01_east_turntable_c15",
-    "file": "build_m01_east_turntable_c15.msh",
-    "color": 15,
-    "rgba": [
-     0.9569,
-     0.9569,
-     0.9569,
-     1.0
-    ],
-    "verts": 298,
-    "faces": 514
-   },
-   {
-    "mesh": "build_m01_east_turntable_c27",
-    "file": "build_m01_east_turntable_c27.msh",
-    "color": 27,
-    "rgba": [
-     0.6471,
-     0.7922,
-     0.0941,
-     1.0
-    ],
-    "verts": 392,
-    "faces": 578
-   },
-   {
-    "mesh": "build_m01_east_turntable_c47",
-    "file": "build_m01_east_turntable_c47.msh",
-    "color": 47,
-    "rgba": [
-     0.9882,
-     0.9882,
-     0.9882,
-     0.502
-    ],
-    "verts": 312,
-    "faces": 544
-   },
-   {
-    "mesh": "build_m01_east_turntable_c70",
-    "file": "build_m01_east_turntable_c70.msh",
-    "color": 70,
-    "rgba": [
-     0.3725,
-     0.1922,
-     0.0353,
-     1.0
-    ],
-    "verts": 157,
-    "faces": 228
+    "verts": 950,
+    "faces": 1224
    },
    {
     "mesh": "build_m01_east_turntable_c71",
@@ -508,34 +592,8 @@
      0.5882,
      1.0
     ],
-    "verts": 5977,
-    "faces": 8516
-   },
-   {
-    "mesh": "build_m01_east_turntable_c72",
-    "file": "build_m01_east_turntable_c72.msh",
-    "color": 72,
-    "rgba": [
-     0.3922,
-     0.3922,
-     0.3922,
-     1.0
-    ],
-    "verts": 588,
-    "faces": 980
-   },
-   {
-    "mesh": "build_m01_east_turntable_c297",
-    "file": "build_m01_east_turntable_c297.msh",
-    "color": 297,
-    "rgba": [
-     0.6667,
-     0.498,
-     0.1804,
-     1.0
-    ],
-    "verts": 296,
-    "faces": 560
+    "verts": 3147,
+    "faces": 4440
    }
   ],
   "m01_lidar_base": [
@@ -725,19 +783,6 @@
    }
   ],
   "m01_west_anchor": [
-   {
-    "mesh": "build_m01_west_anchor_c0",
-    "file": "build_m01_west_anchor_c0.msh",
-    "color": 0,
-    "rgba": [
-     0.1059,
-     0.1647,
-     0.2039,
-     1.0
-    ],
-    "verts": 1336,
-    "faces": 1964
-   },
    {
     "mesh": "build_m01_west_anchor_c4",
     "file": "build_m01_west_anchor_c4.msh",
@@ -1085,7 +1130,7 @@
      0.2039,
      1.0
     ],
-    "verts": 3538,
+    "verts": 3552,
     "faces": 5252
    },
    {
@@ -1098,7 +1143,7 @@
      0.6588,
      1.0
     ],
-    "verts": 4476,
+    "verts": 4485,
     "faces": 5704
    },
    {
@@ -1111,7 +1156,7 @@
      0.0,
      1.0
     ],
-    "verts": 301,
+    "verts": 303,
     "faces": 399
    },
    {
@@ -1124,7 +1169,7 @@
      0.549,
      1.0
     ],
-    "verts": 1208,
+    "verts": 1224,
     "faces": 1840
    },
    {
@@ -1137,7 +1182,7 @@
      0.0941,
      1.0
     ],
-    "verts": 7364,
+    "verts": 7387,
     "faces": 12968
    },
    {
@@ -1150,7 +1195,7 @@
      0.5882,
      1.0
     ],
-    "verts": 6068,
+    "verts": 6070,
     "faces": 9552
    },
    {
@@ -1163,7 +1208,7 @@
      0.3922,
      1.0
     ],
-    "verts": 6192,
+    "verts": 6360,
     "faces": 10320
    },
    {
@@ -1176,14 +1221,14 @@
      0.4667,
      1.0
     ],
-    "verts": 501,
+    "verts": 507,
     "faces": 858
    }
   ],
-  "m03_flag_beam": [
+  "m03_flag": [
    {
-    "mesh": "build_m03_flag_beam_c0",
-    "file": "build_m03_flag_beam_c0.msh",
+    "mesh": "build_m03_flag_c0",
+    "file": "build_m03_flag_c0.msh",
     "color": 0,
     "rgba": [
      0.1059,
@@ -1191,12 +1236,12 @@
      0.2039,
      1.0
     ],
-    "verts": 490,
+    "verts": 488,
     "faces": 650
    },
    {
-    "mesh": "build_m03_flag_beam_c4",
-    "file": "build_m03_flag_beam_c4.msh",
+    "mesh": "build_m03_flag_c4",
+    "file": "build_m03_flag_c4.msh",
     "color": 4,
     "rgba": [
      0.7059,
@@ -1204,25 +1249,12 @@
      0.0,
      1.0
     ],
-    "verts": 3674,
-    "faces": 5756
+    "verts": 96,
+    "faces": 160
    },
    {
-    "mesh": "build_m03_flag_beam_c14",
-    "file": "build_m03_flag_beam_c14.msh",
-    "color": 14,
-    "rgba": [
-     0.9804,
-     0.7843,
-     0.0392,
-     1.0
-    ],
-    "verts": 792,
-    "faces": 1040
-   },
-   {
-    "mesh": "build_m03_flag_beam_c19",
-    "file": "build_m03_flag_beam_c19.msh",
+    "mesh": "build_m03_flag_c19",
+    "file": "build_m03_flag_c19.msh",
     "color": 19,
     "rgba": [
      0.8431,
@@ -1230,12 +1262,12 @@
      0.549,
      1.0
     ],
-    "verts": 759,
-    "faces": 1068
+    "verts": 252,
+    "faces": 356
    },
    {
-    "mesh": "build_m03_flag_beam_c27",
-    "file": "build_m03_flag_beam_c27.msh",
+    "mesh": "build_m03_flag_c27",
+    "file": "build_m03_flag_c27.msh",
     "color": 27,
     "rgba": [
      0.6471,
@@ -1243,8 +1275,64 @@
      0.0941,
      1.0
     ],
-    "verts": 848,
+    "verts": 891,
     "faces": 1436
+   }
+  ],
+  "m03_levers": [
+   {
+    "mesh": "build_m03_levers_c4",
+    "file": "build_m03_levers_c4.msh",
+    "color": 4,
+    "rgba": [
+     0.7059,
+     0.0,
+     0.0,
+     1.0
+    ],
+    "verts": 3545,
+    "faces": 5596
+   },
+   {
+    "mesh": "build_m03_levers_c14",
+    "file": "build_m03_levers_c14.msh",
+    "color": 14,
+    "rgba": [
+     0.9804,
+     0.7843,
+     0.0392,
+     1.0
+    ],
+    "verts": 790,
+    "faces": 1040
+   },
+   {
+    "mesh": "build_m03_levers_c19",
+    "file": "build_m03_levers_c19.msh",
+    "color": 19,
+    "rgba": [
+     0.8431,
+     0.7294,
+     0.549,
+     1.0
+    ],
+    "verts": 505,
+    "faces": 712
+   }
+  ],
+  "m03_link": [
+   {
+    "mesh": "build_m03_link_c27",
+    "file": "build_m03_link_c27.msh",
+    "color": 27,
+    "rgba": [
+     0.6471,
+     0.7922,
+     0.0941,
+     1.0
+    ],
+    "verts": 1891,
+    "faces": 3176
    }
   ],
   "m03_rock": [
@@ -1258,7 +1346,7 @@
      0.2039,
      1.0
     ],
-    "verts": 988,
+    "verts": 991,
     "faces": 1300
    },
    {
@@ -1271,7 +1359,7 @@
      0.6588,
      1.0
     ],
-    "verts": 1486,
+    "verts": 1488,
     "faces": 1852
    },
    {
@@ -1284,7 +1372,7 @@
      0.1686,
      1.0
     ],
-    "verts": 2216,
+    "verts": 2228,
     "faces": 3696
    },
    {
@@ -1297,7 +1385,7 @@
      0.0,
      1.0
     ],
-    "verts": 4176,
+    "verts": 4204,
     "faces": 5583
    },
    {
@@ -1310,7 +1398,7 @@
      0.2549,
      1.0
     ],
-    "verts": 898,
+    "verts": 902,
     "faces": 1220
    },
    {
@@ -1323,7 +1411,7 @@
      0.0392,
      1.0
     ],
-    "verts": 780,
+    "verts": 785,
     "faces": 1040
    },
    {
@@ -1349,8 +1437,8 @@
      0.0941,
      1.0
     ],
-    "verts": 2029,
-    "faces": 3432
+    "verts": 141,
+    "faces": 256
    },
    {
     "mesh": "build_m03_rock_c28",
@@ -1414,7 +1502,7 @@
      0.5882,
      1.0
     ],
-    "verts": 9752,
+    "verts": 9788,
     "faces": 16376
    },
    {
@@ -1427,7 +1515,7 @@
      0.3922,
      1.0
     ],
-    "verts": 3884,
+    "verts": 3915,
     "faces": 6282
    },
    {
@@ -1440,7 +1528,7 @@
      0.3333,
      1.0
     ],
-    "verts": 1021,
+    "verts": 1020,
     "faces": 1876
    },
    {
@@ -1479,7 +1567,7 @@
      0.4667,
      1.0
     ],
-    "verts": 497,
+    "verts": 501,
     "faces": 858
    }
   ],
@@ -2296,6 +2384,198 @@
     "faces": 1924
    }
   ],
+  "m06_camshaft": [
+   {
+    "mesh": "build_m06_camshaft_c0",
+    "file": "build_m06_camshaft_c0.msh",
+    "color": 0,
+    "rgba": [
+     0.1059,
+     0.1647,
+     0.2039,
+     1.0
+    ],
+    "verts": 3816,
+    "faces": 5784
+   },
+   {
+    "mesh": "build_m06_camshaft_c4",
+    "file": "build_m06_camshaft_c4.msh",
+    "color": 4,
+    "rgba": [
+     0.7059,
+     0.0,
+     0.0,
+     1.0
+    ],
+    "verts": 90,
+    "faces": 176
+   },
+   {
+    "mesh": "build_m06_camshaft_c14",
+    "file": "build_m06_camshaft_c14.msh",
+    "color": 14,
+    "rgba": [
+     0.9804,
+     0.7843,
+     0.0392,
+     1.0
+    ],
+    "verts": 928,
+    "faces": 1600
+   },
+   {
+    "mesh": "build_m06_camshaft_c71",
+    "file": "build_m06_camshaft_c71.msh",
+    "color": 71,
+    "rgba": [
+     0.5882,
+     0.5882,
+     0.5882,
+     1.0
+    ],
+    "verts": 90,
+    "faces": 176
+   }
+  ],
+  "m06_frag_1": [
+   {
+    "mesh": "build_m06_frag_1_c2",
+    "file": "build_m06_frag_1_c2.msh",
+    "color": 2,
+    "rgba": [
+     0.0,
+     0.5216,
+     0.1686,
+     1.0
+    ],
+    "verts": 1815,
+    "faces": 3178
+   },
+   {
+    "mesh": "build_m06_frag_1_c4",
+    "file": "build_m06_frag_1_c4.msh",
+    "color": 4,
+    "rgba": [
+     0.7059,
+     0.0,
+     0.0,
+     1.0
+    ],
+    "verts": 898,
+    "faces": 1220
+   }
+  ],
+  "m06_frag_2": [
+   {
+    "mesh": "build_m06_frag_2_c4",
+    "file": "build_m06_frag_2_c4.msh",
+    "color": 4,
+    "rgba": [
+     0.7059,
+     0.0,
+     0.0,
+     1.0
+    ],
+    "verts": 900,
+    "faces": 1220
+   },
+   {
+    "mesh": "build_m06_frag_2_c25",
+    "file": "build_m06_frag_2_c25.msh",
+    "color": 25,
+    "rgba": [
+     0.8392,
+     0.4745,
+     0.1373,
+     1.0
+    ],
+    "verts": 447,
+    "faces": 878
+   },
+   {
+    "mesh": "build_m06_frag_2_c484",
+    "file": "build_m06_frag_2_c484.msh",
+    "color": 484,
+    "rgba": [
+     0.5686,
+     0.3137,
+     0.1098,
+     1.0
+    ],
+    "verts": 1368,
+    "faces": 2300
+   }
+  ],
+  "m06_frag_3": [
+   {
+    "mesh": "build_m06_frag_3_c4",
+    "file": "build_m06_frag_3_c4.msh",
+    "color": 4,
+    "rgba": [
+     0.7059,
+     0.0,
+     0.0,
+     1.0
+    ],
+    "verts": 894,
+    "faces": 1220
+   },
+   {
+    "mesh": "build_m06_frag_3_c14",
+    "file": "build_m06_frag_3_c14.msh",
+    "color": 14,
+    "rgba": [
+     0.9804,
+     0.7843,
+     0.0392,
+     1.0
+    ],
+    "verts": 447,
+    "faces": 878
+   },
+   {
+    "mesh": "build_m06_frag_3_c191",
+    "file": "build_m06_frag_3_c191.msh",
+    "color": 191,
+    "rgba": [
+     0.9882,
+     0.6745,
+     0.0,
+     1.0
+    ],
+    "verts": 1368,
+    "faces": 2300
+   }
+  ],
+  "m06_frag_4": [
+   {
+    "mesh": "build_m06_frag_4_c4",
+    "file": "build_m06_frag_4_c4.msh",
+    "color": 4,
+    "rgba": [
+     0.7059,
+     0.0,
+     0.0,
+     1.0
+    ],
+    "verts": 898,
+    "faces": 1220
+   },
+   {
+    "mesh": "build_m06_frag_4_c15",
+    "file": "build_m06_frag_4_c15.msh",
+    "color": 15,
+    "rgba": [
+     0.9569,
+     0.9569,
+     0.9569,
+     1.0
+    ],
+    "verts": 1803,
+    "faces": 3178
+   }
+  ],
   "m06_gear_wheel": [
    {
     "mesh": "build_m06_gear_wheel_c0",
@@ -2380,19 +2660,6 @@
   ],
   "m06_nest": [
    {
-    "mesh": "build_m06_nest_c0",
-    "file": "build_m06_nest_c0.msh",
-    "color": 0,
-    "rgba": [
-     0.1059,
-     0.1647,
-     0.2039,
-     1.0
-    ],
-    "verts": 3816,
-    "faces": 5784
-   },
-   {
     "mesh": "build_m06_nest_c2",
     "file": "build_m06_nest_c2.msh",
     "color": 2,
@@ -2402,21 +2669,8 @@
      0.1686,
      1.0
     ],
-    "verts": 2939,
-    "faces": 5005
-   },
-   {
-    "mesh": "build_m06_nest_c4",
-    "file": "build_m06_nest_c4.msh",
-    "color": 4,
-    "rgba": [
-     0.7059,
-     0.0,
-     0.0,
-     1.0
-    ],
-    "verts": 3680,
-    "faces": 5056
+    "verts": 1124,
+    "faces": 1827
    },
    {
     "mesh": "build_m06_nest_c10",
@@ -2432,19 +2686,6 @@
     "faces": 680
    },
    {
-    "mesh": "build_m06_nest_c14",
-    "file": "build_m06_nest_c14.msh",
-    "color": 14,
-    "rgba": [
-     0.9804,
-     0.7843,
-     0.0392,
-     1.0
-    ],
-    "verts": 1375,
-    "faces": 2478
-   },
-   {
     "mesh": "build_m06_nest_c15",
     "file": "build_m06_nest_c15.msh",
     "color": 15,
@@ -2454,8 +2695,8 @@
      0.9569,
      1.0
     ],
-    "verts": 7969,
-    "faces": 12702
+    "verts": 6166,
+    "faces": 9524
    },
    {
     "mesh": "build_m06_nest_c19",
@@ -2469,19 +2710,6 @@
     ],
     "verts": 7791,
     "faces": 12210
-   },
-   {
-    "mesh": "build_m06_nest_c25",
-    "file": "build_m06_nest_c25.msh",
-    "color": 25,
-    "rgba": [
-     0.8392,
-     0.4745,
-     0.1373,
-     1.0
-    ],
-    "verts": 447,
-    "faces": 878
    },
    {
     "mesh": "build_m06_nest_c47",
@@ -2506,21 +2734,8 @@
      0.5882,
      1.0
     ],
-    "verts": 862,
-    "faces": 1316
-   },
-   {
-    "mesh": "build_m06_nest_c191",
-    "file": "build_m06_nest_c191.msh",
-    "color": 191,
-    "rgba": [
-     0.9882,
-     0.6745,
-     0.0,
-     1.0
-    ],
-    "verts": 1368,
-    "faces": 2300
+    "verts": 772,
+    "faces": 1140
    },
    {
     "mesh": "build_m06_nest_c329",
@@ -2534,19 +2749,6 @@
     ],
     "verts": 114,
     "faces": 176
-   },
-   {
-    "mesh": "build_m06_nest_c484",
-    "file": "build_m06_nest_c484.msh",
-    "color": 484,
-    "rgba": [
-     0.5686,
-     0.3137,
-     0.1098,
-     1.0
-    ],
-    "verts": 1368,
-    "faces": 2300
    }
   ],
   "m07_mycelium": [
@@ -2560,8 +2762,8 @@
      0.2039,
      1.0
     ],
-    "verts": 508,
-    "faces": 650
+    "verts": 1988,
+    "faces": 2600
    },
    {
     "mesh": "build_m07_mycelium_c1",
@@ -2573,8 +2775,8 @@
      0.6588,
      1.0
     ],
-    "verts": 1498,
-    "faces": 1926
+    "verts": 2240,
+    "faces": 2926
    },
    {
     "mesh": "build_m07_mycelium_c4",
@@ -2586,8 +2788,8 @@
      0.0,
      1.0
     ],
-    "verts": 637,
-    "faces": 1068
+    "verts": 1808,
+    "faces": 2440
    },
    {
     "mesh": "build_m07_mycelium_c15",
@@ -2599,8 +2801,34 @@
      0.9569,
      1.0
     ],
-    "verts": 3178,
-    "faces": 5308
+    "verts": 16611,
+    "faces": 28496
+   },
+   {
+    "mesh": "build_m07_mycelium_c19",
+    "file": "build_m07_mycelium_c19.msh",
+    "color": 19,
+    "rgba": [
+     0.8431,
+     0.7294,
+     0.549,
+     1.0
+    ],
+    "verts": 1129,
+    "faces": 1632
+   },
+   {
+    "mesh": "build_m07_mycelium_c71",
+    "file": "build_m07_mycelium_c71.msh",
+    "color": 71,
+    "rgba": [
+     0.5882,
+     0.5882,
+     0.5882,
+     1.0
+    ],
+    "verts": 2307,
+    "faces": 3744
    }
   ],
   "m07_scissor_arm": [
@@ -2614,8 +2842,8 @@
      0.2039,
      1.0
     ],
-    "verts": 1988,
-    "faces": 2600
+    "verts": 508,
+    "faces": 650
    },
    {
     "mesh": "build_m07_scissor_arm_c1",
@@ -2627,8 +2855,8 @@
      0.6588,
      1.0
     ],
-    "verts": 2240,
-    "faces": 2926
+    "verts": 1498,
+    "faces": 1926
    },
    {
     "mesh": "build_m07_scissor_arm_c4",
@@ -2640,8 +2868,8 @@
      0.0,
      1.0
     ],
-    "verts": 1808,
-    "faces": 2440
+    "verts": 637,
+    "faces": 1068
    },
    {
     "mesh": "build_m07_scissor_arm_c15",
@@ -2653,34 +2881,8 @@
      0.9569,
      1.0
     ],
-    "verts": 16611,
-    "faces": 28496
-   },
-   {
-    "mesh": "build_m07_scissor_arm_c19",
-    "file": "build_m07_scissor_arm_c19.msh",
-    "color": 19,
-    "rgba": [
-     0.8431,
-     0.7294,
-     0.549,
-     1.0
-    ],
-    "verts": 1129,
-    "faces": 1632
-   },
-   {
-    "mesh": "build_m07_scissor_arm_c71",
-    "file": "build_m07_scissor_arm_c71.msh",
-    "color": 71,
-    "rgba": [
-     0.5882,
-     0.5882,
-     0.5882,
-     1.0
-    ],
-    "verts": 2307,
-    "faces": 3744
+    "verts": 3180,
+    "faces": 5308
    }
   ],
   "m07_tower": [
@@ -3183,7 +3385,7 @@
      0.2039,
      1.0
     ],
-    "verts": 17905,
+    "verts": 17913,
     "faces": 25401
    },
    {
@@ -3473,7 +3675,7 @@
      0.2039,
      1.0
     ],
-    "verts": 458,
+    "verts": 450,
     "faces": 616
    },
    {
@@ -3486,7 +3688,7 @@
      0.6588,
      1.0
     ],
-    "verts": 736,
+    "verts": 770,
     "faces": 926
    },
    {
@@ -3499,7 +3701,7 @@
      0.0,
      1.0
     ],
-    "verts": 507,
+    "verts": 506,
     "faces": 767
    },
    {
@@ -3538,7 +3740,7 @@
      0.549,
      1.0
     ],
-    "verts": 502,
+    "verts": 504,
     "faces": 712
    },
    {
@@ -3551,7 +3753,7 @@
      0.1373,
      1.0
     ],
-    "verts": 676,
+    "verts": 689,
     "faces": 1060
    },
    {
@@ -3564,7 +3766,7 @@
      0.0941,
      1.0
     ],
-    "verts": 2085,
+    "verts": 2081,
     "faces": 3246
    },
    {
@@ -3577,7 +3779,7 @@
      0.0353,
      1.0
     ],
-    "verts": 2869,
+    "verts": 2867,
     "faces": 4550
    },
    {
@@ -3590,7 +3792,7 @@
      0.5882,
      1.0
     ],
-    "verts": 3454,
+    "verts": 3471,
     "faces": 5212
    },
    {
@@ -3603,7 +3805,7 @@
      0.3922,
      1.0
     ],
-    "verts": 3000,
+    "verts": 3059,
     "faces": 5300
    },
    {
@@ -3631,7 +3833,7 @@
      0.2039,
      1.0
     ],
-    "verts": 1415,
+    "verts": 1407,
     "faces": 2384
    },
    {
@@ -3644,7 +3846,7 @@
      0.6588,
      1.0
     ],
-    "verts": 3330,
+    "verts": 3375,
     "faces": 4278
    },
    {
@@ -3657,7 +3859,7 @@
      0.1686,
      1.0
     ],
-    "verts": 2648,
+    "verts": 2722,
     "faces": 4536
    },
    {
@@ -3670,7 +3872,7 @@
      0.0,
      1.0
     ],
-    "verts": 304,
+    "verts": 302,
     "faces": 399
    },
    {
@@ -3683,7 +3885,7 @@
      0.9569,
      1.0
     ],
-    "verts": 10064,
+    "verts": 10394,
     "faces": 18072
    },
    {
@@ -3696,7 +3898,7 @@
      0.549,
      1.0
     ],
-    "verts": 620,
+    "verts": 614,
     "faces": 920
    },
    {
@@ -3709,7 +3911,7 @@
      0.0941,
      1.0
     ],
-    "verts": 762,
+    "verts": 775,
     "faces": 1272
    },
    {
@@ -3722,7 +3924,7 @@
      0.0353,
      1.0
     ],
-    "verts": 4018,
+    "verts": 4043,
     "faces": 6472
    },
    {
@@ -3735,7 +3937,7 @@
      0.5882,
      1.0
     ],
-    "verts": 3546,
+    "verts": 3548,
     "faces": 4680
    }
   ],
@@ -3776,8 +3978,8 @@
      0.0,
      1.0
     ],
-    "verts": 1253,
-    "faces": 2203
+    "verts": 758,
+    "faces": 1432
    },
    {
     "mesh": "build_m11_base_c5",
@@ -3841,8 +4043,8 @@
      0.549,
      1.0
     ],
-    "verts": 3811,
-    "faces": 6035
+    "verts": 3346,
+    "faces": 5177
    },
    {
     "mesh": "build_m11_base_c26",
@@ -3906,8 +4108,8 @@
      0.0353,
      1.0
     ],
-    "verts": 10437,
-    "faces": 15914
+    "verts": 9857,
+    "faces": 14866
    },
    {
     "mesh": "build_m11_base_c71",
@@ -4081,6 +4283,47 @@
     "faces": 92
    }
   ],
+  "m11_seed": [
+   {
+    "mesh": "build_m11_seed_c4",
+    "file": "build_m11_seed_c4.msh",
+    "color": 4,
+    "rgba": [
+     0.7059,
+     0.0,
+     0.0,
+     1.0
+    ],
+    "verts": 494,
+    "faces": 771
+   },
+   {
+    "mesh": "build_m11_seed_c19",
+    "file": "build_m11_seed_c19.msh",
+    "color": 19,
+    "rgba": [
+     0.8431,
+     0.7294,
+     0.549,
+     1.0
+    ],
+    "verts": 465,
+    "faces": 858
+   },
+   {
+    "mesh": "build_m11_seed_c70",
+    "file": "build_m11_seed_c70.msh",
+    "color": 70,
+    "rgba": [
+     0.3725,
+     0.1922,
+     0.0353,
+     1.0
+    ],
+    "verts": 580,
+    "faces": 1048
+   }
+  ],
   "m12_cane": [
    {
     "mesh": "build_m12_cane_c0",
@@ -4105,7 +4348,7 @@
      0.6588,
      1.0
     ],
-    "verts": 373,
+    "verts": 374,
     "faces": 500
    },
    {
@@ -4144,7 +4387,7 @@
      0.2549,
      1.0
     ],
-    "verts": 392,
+    "verts": 391,
     "faces": 563
    },
    {
@@ -4157,7 +4400,7 @@
      0.0353,
      1.0
     ],
-    "verts": 1242,
+    "verts": 1243,
     "faces": 1448
    },
    {
@@ -4170,7 +4413,7 @@
      0.3333,
      1.0
     ],
-    "verts": 819,
+    "verts": 826,
     "faces": 1136
    }
   ],
@@ -4185,7 +4428,7 @@
      0.2039,
      1.0
     ],
-    "verts": 498,
+    "verts": 490,
     "faces": 650
    },
    {
@@ -4254,6 +4497,86 @@
     "faces": 1752
    }
   ],
+  "m12_seed": [
+   {
+    "mesh": "build_m12_seed_c0",
+    "file": "build_m12_seed_c0.msh",
+    "color": 0,
+    "rgba": [
+     0.1059,
+     0.1647,
+     0.2039,
+     1.0
+    ],
+    "verts": 90,
+    "faces": 176
+   },
+   {
+    "mesh": "build_m12_seed_c2",
+    "file": "build_m12_seed_c2.msh",
+    "color": 2,
+    "rgba": [
+     0.0,
+     0.5216,
+     0.1686,
+     1.0
+    ],
+    "verts": 290,
+    "faces": 440
+   },
+   {
+    "mesh": "build_m12_seed_c4",
+    "file": "build_m12_seed_c4.msh",
+    "color": 4,
+    "rgba": [
+     0.7059,
+     0.0,
+     0.0,
+     1.0
+    ],
+    "verts": 296,
+    "faces": 403
+   },
+   {
+    "mesh": "build_m12_seed_c19",
+    "file": "build_m12_seed_c19.msh",
+    "color": 19,
+    "rgba": [
+     0.8431,
+     0.7294,
+     0.549,
+     1.0
+    ],
+    "verts": 688,
+    "faces": 944
+   },
+   {
+    "mesh": "build_m12_seed_c72",
+    "file": "build_m12_seed_c72.msh",
+    "color": 72,
+    "rgba": [
+     0.3922,
+     0.3922,
+     0.3922,
+     1.0
+    ],
+    "verts": 51,
+    "faces": 88
+   },
+   {
+    "mesh": "build_m12_seed_c378",
+    "file": "build_m12_seed_c378.msh",
+    "color": 378,
+    "rgba": [
+     0.4392,
+     0.5569,
+     0.4863,
+     1.0
+    ],
+    "verts": 383,
+    "faces": 708
+   }
+  ],
   "m12_tie": [
    {
     "mesh": "build_m12_tie_c0",
@@ -4278,21 +4601,8 @@
      0.0,
      1.0
     ],
-    "verts": 3631,
+    "verts": 3627,
     "faces": 6004
-   },
-   {
-    "mesh": "build_m12_tie_c71",
-    "file": "build_m12_tie_c71.msh",
-    "color": 71,
-    "rgba": [
-     0.5882,
-     0.5882,
-     0.5882,
-     1.0
-    ],
-    "verts": 6879,
-    "faces": 12400
    }
   ],
   "m12_tree": [
@@ -4306,8 +4616,8 @@
      0.2039,
      1.0
     ],
-    "verts": 180,
-    "faces": 352
+    "verts": 90,
+    "faces": 176
    },
    {
     "mesh": "build_m12_tree_c1",
@@ -4319,7 +4629,7 @@
      0.6588,
      1.0
     ],
-    "verts": 748,
+    "verts": 742,
     "faces": 926
    },
    {
@@ -4332,8 +4642,8 @@
      0.1686,
      1.0
     ],
-    "verts": 7988,
-    "faces": 13280
+    "verts": 7689,
+    "faces": 12840
    },
    {
     "mesh": "build_m12_tree_c4",
@@ -4345,8 +4655,8 @@
      0.0,
      1.0
     ],
-    "verts": 1061,
-    "faces": 1811
+    "verts": 770,
+    "faces": 1408
    },
    {
     "mesh": "build_m12_tree_c10",
@@ -4384,8 +4694,8 @@
      0.549,
      1.0
     ],
-    "verts": 6989,
-    "faces": 10746
+    "verts": 6406,
+    "faces": 9802
    },
    {
     "mesh": "build_m12_tree_c26",
@@ -4410,7 +4720,7 @@
      0.0353,
      1.0
     ],
-    "verts": 478,
+    "verts": 480,
     "faces": 798
    },
    {
@@ -4423,7 +4733,7 @@
      0.5882,
      1.0
     ],
-    "verts": 1723,
+    "verts": 1731,
     "faces": 2228
    },
    {
@@ -4436,8 +4746,8 @@
      0.3922,
      1.0
     ],
-    "verts": 813,
-    "faces": 1350
+    "verts": 768,
+    "faces": 1262
    },
    {
     "mesh": "build_m12_tree_c191",
@@ -4462,8 +4772,8 @@
      0.4863,
      1.0
     ],
-    "verts": 1328,
-    "faces": 2188
+    "verts": 943,
+    "faces": 1480
    }
   ],
   "m13_dock": [
@@ -4611,6 +4921,86 @@
     "faces": 552
    }
   ],
+  "m13_keystone": [
+   {
+    "mesh": "build_m13_keystone_c0",
+    "file": "build_m13_keystone_c0.msh",
+    "color": 0,
+    "rgba": [
+     0.1059,
+     0.1647,
+     0.2039,
+     1.0
+    ],
+    "verts": 400,
+    "faces": 754
+   },
+   {
+    "mesh": "build_m13_keystone_c1",
+    "file": "build_m13_keystone_c1.msh",
+    "color": 1,
+    "rgba": [
+     0.1176,
+     0.3529,
+     0.6588,
+     1.0
+    ],
+    "verts": 212,
+    "faces": 316
+   },
+   {
+    "mesh": "build_m13_keystone_c4",
+    "file": "build_m13_keystone_c4.msh",
+    "color": 4,
+    "rgba": [
+     0.7059,
+     0.0,
+     0.0,
+     1.0
+    ],
+    "verts": 420,
+    "faces": 632
+   },
+   {
+    "mesh": "build_m13_keystone_c14",
+    "file": "build_m13_keystone_c14.msh",
+    "color": 14,
+    "rgba": [
+     0.9804,
+     0.7843,
+     0.0392,
+     1.0
+    ],
+    "verts": 342,
+    "faces": 508
+   },
+   {
+    "mesh": "build_m13_keystone_c15",
+    "file": "build_m13_keystone_c15.msh",
+    "color": 15,
+    "rgba": [
+     0.9569,
+     0.9569,
+     0.9569,
+     1.0
+    ],
+    "verts": 290,
+    "faces": 576
+   },
+   {
+    "mesh": "build_m13_keystone_c70",
+    "file": "build_m13_keystone_c70.msh",
+    "color": 70,
+    "rgba": [
+     0.3725,
+     0.1922,
+     0.0353,
+     1.0
+    ],
+    "verts": 212,
+    "faces": 316
+   }
+  ],
   "m13_trees": [
    {
     "mesh": "build_m13_trees_c0",
@@ -4622,7 +5012,7 @@
      0.2039,
      1.0
     ],
-    "verts": 11280,
+    "verts": 11312,
     "faces": 18940
    },
    {
@@ -4899,7 +5289,7 @@
      0.2039,
      1.0
     ],
-    "verts": 17384,
+    "verts": 17360,
     "faces": 26720
    },
    {

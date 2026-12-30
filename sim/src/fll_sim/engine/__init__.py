@@ -19,8 +19,11 @@ from .scene import (
     RobotProfile,
     build_scene,
 )
+from .teleop import CAMERA_MODES, CameraMode, TeleopController, TeleopInput, run_interactive_drive
 
 __all__ = [
+    "CAMERA_MODES",
+    "CameraMode",
     "FLLScene",
     "LaunchResult",
     "LaunchSpec",
@@ -34,8 +37,11 @@ __all__ = [
     "RobotProfile",
     "TABLE_LENGTH_M",
     "TABLE_WIDTH_M",
+    "TeleopController",
+    "TeleopInput",
     "build_scene",
     "capture_mission_state",
     "precision_token_points",
     "restore_mission_state",
+    "run_interactive_drive",
 ]

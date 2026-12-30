@@ -1,0 +1,31 @@
+# FLL BIOGLOW Studio-Grade 3D Physics Simulator (`sim/`)
+
+Studio-rendered 3D MuJoCo physics simulator for **FIRST LEGO League BIOGLOW™ (2026–2027)** featuring the stud-accurate **SPIKE Prime Expansion Set (45681) Advanced Driving Base**, all **15 brick-accurate LDraw BIOGLOW mission models** with coupled gears/linkages/tendons, live **5×5 Hub LED matrix**, true DC motor & ultrasonic/optical sensor physics, direct **SPIKE App 3 Word Blocks (`.llsp3`)** execution, and a **2.5-minute Full Match multi-launch runner**.
+
+## Quick Start
+
+```bash
+cd /home/rami/Work/FLL/sim
+
+# Watch Scrimmage 3 (Move To L2) in studio 3D viewer with 4K shadows, live 5x5 LEDs & 3D trail
+uv run fll-sim run "../robot/Scrimmage 3.llsp3" \
+  --attachment adb_dozer_blade --missions all --x 0.35 --y 0.22 --heading -90
+
+# Run a 2.5-minute multi-launch FLL match (swapping attachments & persisting mission state!)
+uv run fll-sim match assets/matches/sample_bioglow_match.yaml --overlay match_paths.png
+
+# Run 24-run Monte Carlo robustness sweep with randomized M04 referee layout & docks
+uv run fll-sim batch ../robot/Scrimmage_3_PD.llsp3 \
+  --runs 24 --workers 12 --randomize-m04 --randomize-docks \
+  --overlay batch_cloud.png --x 0.35 --y 0.22 --heading -90
+
+# Import a BrickLink Studio (.io / .mpd) or STL/OBJ attachment via CoACD
+uv run fll-sim import-cad my_attachment.io --name my_claw --port-map "arm=C,bumper=none"
+
+# Run 6-test hardware calibration suite & fit calibrated robot YAML from real-table measurements
+uv run fll-sim calibrate --fit --straight-cm 100.0 --turn-360-deg 360.0 \
+  --out assets/robots/team_robot_cal.yaml
+
+# Run full automated test suite
+uv run pytest
+```

@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+dist/
+build/
+*.egg-info/
+assets/ldraw_cache/
+assets/bioglow/preview_*.png
+match_paths.png
+batch_cloud.png
+mjmodel.xml

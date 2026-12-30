@@ -1,0 +1,141 @@
+name: wide_plow_sweeper
+visual_version: 2
+description: LEGO Technic Azure & Black C-Plow Bumper + Orange/Yellow Overhead T-Bar
+  Sweeper (Port C)
+parts:
+- name: front_plow
+  port: null
+  mount_pos_m:
+  - 0.092
+  - 0.0
+  - 0.024
+  joint_axis:
+  - 0.0
+  - 1.0
+  - 0.0
+  joint_range_deg: null
+  mass_kg: 0.055
+  visual_mesh: meshes/plow_visual.obj
+  extra_visuals:
+  - mesh: meshes/plow_ldraw_c0.obj
+    rgba:
+    - 0.1059
+    - 0.1647
+    - 0.2039
+    - 1.0
+    specular: 0.55
+    shininess: 0.65
+    reflectance: 0.04
+  - mesh: meshes/plow_ldraw_c4.obj
+    rgba:
+    - 0.7059
+    - 0.0
+    - 0.0
+    - 1.0
+    specular: 0.55
+    shininess: 0.65
+    reflectance: 0.04
+  - mesh: meshes/plow_ldraw_c71.obj
+    rgba:
+    - 0.5882
+    - 0.5882
+    - 0.5882
+    - 1.0
+    specular: 0.55
+    shininess: 0.65
+    reflectance: 0.04
+  - mesh: meshes/plow_ldraw_c72.obj
+    rgba:
+    - 0.3922
+    - 0.3922
+    - 0.3922
+    - 1.0
+    specular: 0.55
+    shininess: 0.65
+    reflectance: 0.04
+  - mesh: meshes/plow_ldraw_c322.obj
+    rgba:
+    - 0.4078
+    - 0.7647
+    - 0.8863
+    - 1.0
+    specular: 0.55
+    shininess: 0.65
+    reflectance: 0.04
+  collision_meshes:
+  - meshes/plow_hull_00.obj
+  - meshes/plow_hull_01.obj
+  - meshes/plow_hull_02.obj
+  rgba:
+  - 0.0
+  - 0.66
+  - 0.85
+  - 1.0
+  friction:
+  - 0.55
+  - 0.005
+  - 0.0005
+- name: overhead_sweeper_c
+  port: C
+  mount_pos_m:
+  - 0.088
+  - 0.0
+  - 0.072
+  joint_axis:
+  - 0.0
+  - 1.0
+  - 0.0
+  joint_range_deg:
+  - -100.0
+  - 65.0
+  mass_kg: 0.042
+  visual_mesh: meshes/sweeper_visual.obj
+  extra_visuals:
+  - mesh: meshes/sweeper_ldraw_c0.obj
+    rgba:
+    - 0.1059
+    - 0.1647
+    - 0.2039
+    - 1.0
+    specular: 0.55
+    shininess: 0.65
+    reflectance: 0.04
+  - mesh: meshes/sweeper_ldraw_c14.obj
+    rgba:
+    - 0.9804
+    - 0.7843
+    - 0.0392
+    - 1.0
+    specular: 0.55
+    shininess: 0.65
+    reflectance: 0.04
+  - mesh: meshes/sweeper_ldraw_c25.obj
+    rgba:
+    - 0.8392
+    - 0.4745
+    - 0.1373
+    - 1.0
+    specular: 0.55
+    shininess: 0.65
+    reflectance: 0.04
+  - mesh: meshes/sweeper_ldraw_c71.obj
+    rgba:
+    - 0.5882
+    - 0.5882
+    - 0.5882
+    - 1.0
+    specular: 0.55
+    shininess: 0.65
+    reflectance: 0.04
+  collision_meshes:
+  - meshes/sweeper_hull_00.obj
+  - meshes/sweeper_hull_01.obj
+  rgba:
+  - 0.95
+  - 0.55
+  - 0.1
+  - 1.0
+  friction:
+  - 0.65
+  - 0.005
+  - 0.0005

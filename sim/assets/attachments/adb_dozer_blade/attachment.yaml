@@ -1,0 +1,159 @@
+name: adb_dozer_blade
+visual_version: 2
+description: Official SPIKE Prime Expansion (45681) ADB Competition Ready Technic
+  Dozer Blade (Port C) + Yellow Lift Arm (Port D)
+parts:
+- name: adb_dozer_c
+  port: C
+  mount_pos_m:
+  - 0.086
+  - 0.0
+  - 0.046
+  joint_axis:
+  - 0.0
+  - 1.0
+  - 0.0
+  joint_range_deg:
+  - -70.0
+  - 35.0
+  mass_kg: 0.072
+  visual_mesh: meshes/dozer_visual.obj
+  extra_visuals:
+  - mesh: meshes/dozer_ldraw_c0.obj
+    rgba:
+    - 0.1059
+    - 0.1647
+    - 0.2039
+    - 1.0
+    specular: 0.55
+    shininess: 0.65
+    reflectance: 0.04
+  - mesh: meshes/dozer_ldraw_c4.obj
+    rgba:
+    - 0.7059
+    - 0.0
+    - 0.0
+    - 1.0
+    specular: 0.55
+    shininess: 0.65
+    reflectance: 0.04
+  - mesh: meshes/dozer_ldraw_c71.obj
+    rgba:
+    - 0.5882
+    - 0.5882
+    - 0.5882
+    - 1.0
+    specular: 0.55
+    shininess: 0.65
+    reflectance: 0.04
+  - mesh: meshes/dozer_ldraw_c72.obj
+    rgba:
+    - 0.3922
+    - 0.3922
+    - 0.3922
+    - 1.0
+    specular: 0.55
+    shininess: 0.65
+    reflectance: 0.04
+  - mesh: meshes/dozer_ldraw_c322.obj
+    rgba:
+    - 0.4078
+    - 0.7647
+    - 0.8863
+    - 1.0
+    specular: 0.55
+    shininess: 0.65
+    reflectance: 0.04
+  collision_meshes:
+  - meshes/dozer_hull_00.obj
+  - meshes/dozer_hull_01.obj
+  - meshes/dozer_hull_02.obj
+  - meshes/dozer_hull_03.obj
+  - meshes/dozer_hull_04.obj
+  - meshes/dozer_hull_05.obj
+  - meshes/dozer_hull_06.obj
+  - meshes/dozer_hull_07.obj
+  rgba:
+  - 0.0
+  - 0.68
+  - 0.86
+  - 1.0
+  friction:
+  - 0.6
+  - 0.005
+  - 0.0005
+- name: adb_lift_d
+  port: D
+  mount_pos_m:
+  - 0.086
+  - -0.056
+  - 0.056
+  joint_axis:
+  - 0.0
+  - 1.0
+  - 0.0
+  joint_range_deg:
+  - -95.0
+  - 55.0
+  mass_kg: 0.038
+  visual_mesh: meshes/lift_visual.obj
+  extra_visuals:
+  - mesh: meshes/lift_ldraw_c0.obj
+    rgba:
+    - 0.1059
+    - 0.1647
+    - 0.2039
+    - 1.0
+    specular: 0.55
+    shininess: 0.65
+    reflectance: 0.04
+  - mesh: meshes/lift_ldraw_c4.obj
+    rgba:
+    - 0.7059
+    - 0.0
+    - 0.0
+    - 1.0
+    specular: 0.55
+    shininess: 0.65
+    reflectance: 0.04
+  - mesh: meshes/lift_ldraw_c14.obj
+    rgba:
+    - 0.9804
+    - 0.7843
+    - 0.0392
+    - 1.0
+    specular: 0.55
+    shininess: 0.65
+    reflectance: 0.04
+  - mesh: meshes/lift_ldraw_c71.obj
+    rgba:
+    - 0.5882
+    - 0.5882
+    - 0.5882
+    - 1.0
+    specular: 0.55
+    shininess: 0.65
+    reflectance: 0.04
+  - mesh: meshes/lift_ldraw_c72.obj
+    rgba:
+    - 0.3922
+    - 0.3922
+    - 0.3922
+    - 1.0
+    specular: 0.55
+    shininess: 0.65
+    reflectance: 0.04
+  collision_meshes:
+  - meshes/lift_hull_00.obj
+  - meshes/lift_hull_01.obj
+  - meshes/lift_hull_02.obj
+  - meshes/lift_hull_03.obj
+  rgba:
+  - 0.96
+  - 0.8
+  - 0.08
+  - 1.0
+  friction:
+  - 0.65
+  - 0.005
+  - 0.0005

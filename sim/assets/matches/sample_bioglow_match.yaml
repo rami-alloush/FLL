@@ -1,0 +1,29 @@
+# Sample 2.5-Minute Full BIOGLOW Multi-Launch Match Plan
+# Demonstrates Launch 1 -> Home pit-stop attachment swap -> Launch 2 with persisted table state.
+
+match_limit_s: 150.0
+initial_precision_tokens: 6
+missions: "all"
+docks: "M13=mine,M14=farm,M15=city"
+m04_layout: 1
+
+launches:
+  - name: "Launch 1: Exploding Seeds (M02)"
+    llsp3: "../../../robot/Scrimmage_3_PD.llsp3"
+    procedure: "Mission 2"
+    procedure_args: ["C"]
+    attachment: "wide_plow_sweeper"
+    x_m: 0.58
+    y_m: 0.541
+    heading_deg: 0.0
+    pit_stop_s: 6.0
+    max_launch_s: 30.0
+
+  - name: "Launch 2: Cross-Field Move To L2"
+    llsp3: "../../../robot/Scrimmage 3.llsp3"
+    attachment: "adb_dozer_blade"
+    x_m: 0.35
+    y_m: 0.22
+    heading_deg: -90.0
+    pit_stop_s: 5.0
+    max_launch_s: 35.0

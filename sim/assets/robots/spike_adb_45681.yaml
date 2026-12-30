@@ -1,0 +1,49 @@
+# Official LEGO Education SPIKE Prime Expansion Set (45681)
+# Competition Ready — Advanced Driving Base (ADB) with 88 mm Expansion Wheels
+#
+# Verified against:
+#   - LEGO Education SPIKE Prime Core (45678) + Expansion Set (45681)
+#   - Team's Scrimmage_3_PD.llsp3 (13.02 deg/cm => 88 mm Wheel 49295, pair EA, tools C/D)
+
+name: "spike_adb_45681"
+chassis:
+  length_m: 0.184        # ~23 studs purple 11x15 + front/rear Technic frame
+  width_m: 0.104         # 11-stud main frame + side motor mounts
+  height_m: 0.092        # Hub + frame height
+  mass_kg: 0.84          # Hub + 2 Large Motors + 2 Medium Motors + 2 Color Sensors + frames
+  com_offset_m: [0.002, 0.0, 0.036]  # Low CoM (~85% static load on 88 mm drive wheels, zero wheelie)
+
+wheels:
+  diameter_m: 0.088      # Official 45681 Wheel 88 (49295): 88 mm x 14 mm azure tire (13.02 deg/cm)
+  width_m: 0.014         # Narrow 14 mm azure tire profile
+  track_width_m: 0.156   # Official ADB track width (~15.6-16.0 cm across Large Motor hubs)
+  axle_x_offset_m: 0.018 # Drive axle positioned beneath Hub & Large Motors for maximum traction
+  mass_kg: 0.062
+  friction: [1.15, 0.005, 0.0005]
+
+caster:
+  # Rear low-friction support ball/wheel (with front anti-tip skid 4 mm above mat)
+  x_offset_m: -0.074
+  radius_m: 0.010
+  friction: [0.015, 0.0005, 0.0001]
+
+ports:
+  E: { role: "drive_left",  motor_type: "large",  invert_cw: true }
+  A: { role: "drive_right", motor_type: "large",  invert_cw: false }
+  C: { role: "arm_left",    motor_type: "medium", invert_cw: false }
+  D: { role: "arm_right",   motor_type: "medium", invert_cw: false }
+  B: { role: "virtual",     motor_type: "medium", invert_cw: false }
+  F: { role: "virtual",     motor_type: "medium", invert_cw: false }
+
+sensors:
+  # Dual Color Sensors mounted side-by-side in front of the Hub (ADB standard)
+  color_left:  { pos_m: [0.072,  0.024, 0.014], port: "B" }
+  color_right: { pos_m: [0.072, -0.024, 0.014], port: "F" }
+  distance:    { pos_m: [0.086,  0.000, 0.044], port: "F" }
+  force:       { pos_m: [0.086,  0.000, 0.032], port: "B" }
+
+spawn:
+  # Default inside Left Launch Area facing East (+X)
+  x_m: 0.34
+  y_m: 0.24
+  heading_deg: 0.0

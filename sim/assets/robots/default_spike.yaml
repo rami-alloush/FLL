@@ -1,0 +1,46 @@
+# Default FLL SPIKE Prime Robot Profile
+# Derived from team's Scrimmage_3_PD.llsp3 / PD_Straight_Line.llsp3:
+#   - 13.02 deg/cm => 88 mm wheel diameter (SPIKE Prime Large Wheel 49295)
+#   - Movement pair: E (left), A (right)
+#   - Attachment motors: C (front-left arm), D (front-right arm)
+
+name: "default_spike_88mm"
+chassis:
+  length_m: 0.176
+  width_m: 0.136
+  height_m: 0.088
+  mass_kg: 0.82
+  com_offset_m: [0.008, 0.0, 0.042]
+
+wheels:
+  diameter_m: 0.088
+  width_m: 0.024
+  track_width_m: 0.156
+  axle_x_offset_m: 0.020
+  mass_kg: 0.065
+  friction: [1.1, 0.005, 0.0005]
+
+caster:
+  x_offset_m: -0.072
+  radius_m: 0.011
+  friction: [0.02, 0.001, 0.0001]
+
+ports:
+  E: { role: "drive_left",  motor_type: "large",  invert_cw: true }
+  A: { role: "drive_right", motor_type: "large",  invert_cw: false }
+  C: { role: "arm_left",    motor_type: "medium", invert_cw: false }
+  D: { role: "arm_right",   motor_type: "medium", invert_cw: false }
+  B: { role: "virtual",     motor_type: "large",  invert_cw: true }
+  F: { role: "virtual",     motor_type: "medium", invert_cw: false }
+
+sensors:
+  color_left:  { pos_m: [0.082,  0.032, 0.014], port: "B" }
+  color_right: { pos_m: [0.082, -0.032, 0.014], port: "F" }
+  distance:    { pos_m: [0.090,  0.000, 0.055], port: "F" }
+  force:       { pos_m: [0.090,  0.000, 0.030], port: "B" }
+
+spawn:
+  # Default inside Left Launch Area facing East (+X)
+  x_m: 0.34
+  y_m: 0.24
+  heading_deg: 0.0

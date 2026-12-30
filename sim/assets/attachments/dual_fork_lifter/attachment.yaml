@@ -1,0 +1,154 @@
+name: dual_fork_lifter
+visual_version: 2
+description: LEGO Technic Magenta & Dark-Gray Forklift on Port C + Yellow Side Pusher
+  on Port D
+parts:
+- name: fork_port_c
+  port: C
+  mount_pos_m:
+  - 0.094
+  - 0.0
+  - 0.048
+  joint_axis:
+  - 0.0
+  - 1.0
+  - 0.0
+  joint_range_deg:
+  - -75.0
+  - 40.0
+  mass_kg: 0.068
+  visual_mesh: meshes/fork_visual.obj
+  extra_visuals:
+  - mesh: meshes/fork_ldraw_c0.obj
+    rgba:
+    - 0.1059
+    - 0.1647
+    - 0.2039
+    - 1.0
+    specular: 0.55
+    shininess: 0.65
+    reflectance: 0.04
+  - mesh: meshes/fork_ldraw_c14.obj
+    rgba:
+    - 0.9804
+    - 0.7843
+    - 0.0392
+    - 1.0
+    specular: 0.55
+    shininess: 0.65
+    reflectance: 0.04
+  - mesh: meshes/fork_ldraw_c71.obj
+    rgba:
+    - 0.5882
+    - 0.5882
+    - 0.5882
+    - 1.0
+    specular: 0.55
+    shininess: 0.65
+    reflectance: 0.04
+  - mesh: meshes/fork_ldraw_c72.obj
+    rgba:
+    - 0.3922
+    - 0.3922
+    - 0.3922
+    - 1.0
+    specular: 0.55
+    shininess: 0.65
+    reflectance: 0.04
+  - mesh: meshes/fork_ldraw_c124.obj
+    rgba:
+    - 0.66
+    - 0.16
+    - 0.48
+    - 1.0
+    specular: 0.55
+    shininess: 0.65
+    reflectance: 0.04
+  collision_meshes:
+  - meshes/fork_hull_00.obj
+  - meshes/fork_hull_01.obj
+  - meshes/fork_hull_02.obj
+  - meshes/fork_hull_03.obj
+  - meshes/fork_hull_04.obj
+  - meshes/fork_hull_05.obj
+  - meshes/fork_hull_06.obj
+  - meshes/fork_hull_07.obj
+  - meshes/fork_hull_08.obj
+  - meshes/fork_hull_09.obj
+  - meshes/fork_hull_10.obj
+  - meshes/fork_hull_11.obj
+  rgba:
+  - 0.86
+  - 0.18
+  - 0.5
+  - 1.0
+  friction:
+  - 0.7
+  - 0.005
+  - 0.0005
+- name: pusher_port_d
+  port: D
+  mount_pos_m:
+  - 0.094
+  - -0.056
+  - 0.062
+  joint_axis:
+  - 0.0
+  - 1.0
+  - 0.0
+  joint_range_deg:
+  - -90.0
+  - 60.0
+  mass_kg: 0.036
+  visual_mesh: meshes/pusher_visual.obj
+  extra_visuals:
+  - mesh: meshes/pusher_ldraw_c0.obj
+    rgba:
+    - 0.1059
+    - 0.1647
+    - 0.2039
+    - 1.0
+    specular: 0.55
+    shininess: 0.65
+    reflectance: 0.04
+  - mesh: meshes/pusher_ldraw_c14.obj
+    rgba:
+    - 0.9804
+    - 0.7843
+    - 0.0392
+    - 1.0
+    specular: 0.55
+    shininess: 0.65
+    reflectance: 0.04
+  - mesh: meshes/pusher_ldraw_c71.obj
+    rgba:
+    - 0.5882
+    - 0.5882
+    - 0.5882
+    - 1.0
+    specular: 0.55
+    shininess: 0.65
+    reflectance: 0.04
+  - mesh: meshes/pusher_ldraw_c72.obj
+    rgba:
+    - 0.3922
+    - 0.3922
+    - 0.3922
+    - 1.0
+    specular: 0.55
+    shininess: 0.65
+    reflectance: 0.04
+  collision_meshes:
+  - meshes/pusher_hull_00.obj
+  - meshes/pusher_hull_01.obj
+  - meshes/pusher_hull_02.obj
+  - meshes/pusher_hull_03.obj
+  rgba:
+  - 0.96
+  - 0.78
+  - 0.08
+  - 1.0
+  friction:
+  - 0.65
+  - 0.005
+  - 0.0005

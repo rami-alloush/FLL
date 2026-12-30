@@ -22,6 +22,7 @@ from fll_sim.engine.match import (
     restore_mission_state,
 )
 from fll_sim.spike_hal import SpikeHAL
+from fll_sim.spike_hal.hal import ULTRASONIC_GEOMGROUP
 
 
 def _write_llsp3(path: Path, name: str, blocks: dict[str, dict[str, Any]]) -> Path:
@@ -238,7 +239,7 @@ def test_dc_motor_torque_speed_back_emf_curve_and_backlash():
 
 
 def test_motor_stall_detection_against_east_wall_and_telemetry():
-    scene = build_scene(spawn_x_m=2.12, spawn_y_m=0.57, spawn_heading_deg=0.0)
+    scene = build_scene(spawn_x_m=TABLE_LENGTH_M - 0.092 - 0.045, spawn_y_m=0.57, spawn_heading_deg=0.0)
     hal = SpikeHAL(scene)
 
     # Settle robot
@@ -258,7 +259,7 @@ def test_motor_stall_detection_against_east_wall_and_telemetry():
     assert hal.motor_is_stalled("E") is False
     assert hal.motor_is_stalled("A") is False
 
-    # Continue until robot contacts East wall and stalls for > 0.15 s
+    # Continue until robot contacts East wall and stalls for > 0.15 s.
     for _ in range(1800):
         hal.apply_controls(scene.dt)
         mujoco.mj_step(scene.model, scene.data)
@@ -315,14 +316,16 @@ def test_ultrasonic_7_ray_cone_detects_off_center_obstacle_and_is_exact_on_flat_
             hal_obs.apply_controls(scene_obs.dt)
             mujoco.mj_step(scene_obs.model, scene_obs.data)
 
-        # Verify single center ray misses the trunk and hits the East wall (> 400 mm away)
+        # Verify single center ray misses the trunk and hits the East wall (> 400 mm away).
+        # Uses the same geomgroup mask as the HAL: group-2 detail geoms are decorative
+        # and must not register as obstacles for the ultrasonic cone check.
         sid_o = mujoco.mj_name2id(scene_obs.model, mujoco.mjtObj.mjOBJ_SITE, "distance_site")
         origin = scene_obs.data.site_xpos[sid_o].copy()
         forward = scene_obs.data.site_xmat[sid_o].reshape(3, 3)[:, 0]
         body_exc = mujoco.mj_name2id(scene_obs.model, mujoco.mjtObj.mjOBJ_BODY, "robot")
         gid = np.array([-1], dtype=np.int32)
         center_ray_mm = float(
-            mujoco.mj_ray(scene_obs.model, scene_obs.data, origin, forward, None, 1, body_exc, gid) * 1000.0
+            mujoco.mj_ray(scene_obs.model, scene_obs.data, origin, forward, ULTRASONIC_GEOMGROUP, 1, body_exc, gid) * 1000.0
         )
         assert center_ray_mm > 400.0, f"Center ray should miss narrow trunk, got {center_ray_mm:.1f} mm"
 

@@ -29,3 +29,19 @@ uv run fll-sim calibrate --fit --straight-cm 100.0 --turn-360-deg 360.0 \
 # Run full automated test suite
 uv run pytest
 ```
+
+## Visual models & simulation limitations
+
+Without `--attachment`, the robot is a bare SPIKE Prime Advanced Driving Base.
+Ports C and D turn the two 28-tooth gears. The old projecting arms no longer
+contact the field, so the chassis can approach a wall more closely. Use
+`--attachment` to fit a tool; its actuators then replace the gear drives.
+
+The robot and all 15 missions use community LDraw reconstructions based on the
+official instructions, not CAD supplied or endorsed by FIRST or LEGO. The meshes
+load locally. To rebuild them from the pinned sources, run
+`python tools/build_reference_models.py` from `sim/`. See
+[model credits](assets/ldraw_cache/builds/ATTRIBUTION.md).
+
+The simulator still approximates mission contacts and hinge axes. The ultrasonic
+sensor measures the collision shapes, not individual studs or decorative parts.

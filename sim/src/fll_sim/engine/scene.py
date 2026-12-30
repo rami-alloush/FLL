@@ -13,9 +13,11 @@ from PIL import Image
 
 from fll_sim.assets import MAT_COLOR_PATH, ROBOTS_DIR
 from fll_sim.cad.importer import AttachmentSpec, build_attachment_mjcf, load_attachment_spec
+from fll_sim.cad.reference import ADB_REFERENCE_KEYS, reference_assemblies
 from fll_sim.cad.visuals import (
     ADB_HUB_CENTER_XY,
     ADB_HUB_TOP_Z_M,
+    colored_material_name,
     ensure_adb_45681_visuals,
     format_colored_asset_xml,
     format_colored_geom_xml,
@@ -165,22 +167,45 @@ class MatSampler:
 def _build_hub_led_matrix_xml(z_top: float, center_xy: tuple[float, float]) -> str:
     """Emits 25 live-updatable LED geoms flush on top of the SPIKE Prime Large Hub (5x5 matrix)."""
     cx, cy = center_xy
-    # 5x5 matrix occupies the rear-center portion of the white Hub face (button sits toward +X)
-    x_center = cx - 0.010
-    pitch = 0.0076
-    led_z = z_top + 0.0005
+    # Official hub LED grid: rows pitch 8 mm along X, columns pitch 8.4 mm along Y.
+    # Unlit pixels are dim white so they blend into the white hub face.
+    pitch_x = 0.008
+    pitch_y = 0.0084
+    led_z = z_top + 0.0003
     lines = ["      <!-- Live 5x5 SPIKE Prime Hub LED Matrix -->"]
     for row in range(5):
         for col in range(5):
             # Row 0..4 maps along X (-X to +X), Col 0..4 maps along Y (+Y to -Y)
-            lx = x_center + (row - 2) * pitch
-            ly = cy + (2 - col) * pitch
+            lx = cx + (row - 2) * pitch_x
+            ly = cy + (2 - col) * pitch_y
             lines.append(
                 f'      <geom name="hub_led_{row}_{col}" type="box" '
                 f'pos="{lx:.4f} {ly:.4f} {led_z:.4f}" size="0.0024 0.0024 0.0005" '
-                f'rgba="0.22 0.23 0.26 0.40" contype="0" conaffinity="0" mass="0"/>'
+                f'rgba="0.78 0.79 0.82 0.16" contype="0" conaffinity="0" mass="0"/>'
             )
     return "\n".join(lines)
+
+
+# Official LDraw wheel axle offset baked into the canonical `adb_wheel` mesh.
+ADB_WHEEL_AXLE_Y_M = 0.0724
+# Official 28T gear centers on motor ports C (+X) and D (-X), robot-local meters.
+ADB_GEAR_C_CENTER = (0.062, 0.024, 0.05990584)
+ADB_GEAR_D_CENTER = (-0.062, -0.024, 0.05950584)
+
+
+def _ref_mesh_geoms_xml(
+    parts: list,
+    pos: str = "0 0 0",
+    indent: str = "      ",
+    name_tag: str = "",
+) -> str:
+    """Massless group-2 mesh geoms for baked part-by-part reference assemblies."""
+    return "\n".join(
+        f'{indent}<geom name="{p.mesh_name}{name_tag}" type="mesh" mesh="{p.mesh_name}" '
+        f'pos="{pos}" material="{colored_material_name(p)}" '
+        f'contype="0" conaffinity="0" mass="0" group="2"/>'
+        for p in parts
+    )
 
 
 def _generate_mjcf(
@@ -229,9 +254,34 @@ def _generate_mjcf(
     s_dist = profile.sensors.get("distance", {}).get("pos_m", [0.086, 0.0, 0.044])
     s_force = profile.sensors.get("force", {}).get("pos_m", [0.086, 0.0, 0.032])
 
+    # Baked part-by-part LDraw reconstructions (assets/ldraw_cache/builds/) take
+    # precedence over the legacy OBJ approximations when all robot parts exist.
+    adb_ref_all = reference_assemblies()
+    adb_ref = {k: adb_ref_all.get(k, []) for k in ADB_REFERENCE_KEYS}
+    has_adb_ref = all(adb_ref[k] for k in ADB_REFERENCE_KEYS)
+
     # Swappable 3D attachment vs default built-in arms on Ports C & D
     if attachment is not None:
         att_assets_xml, att_bodies_xml, att_actuators_xml = build_attachment_mjcf(attachment)
+    elif has_adb_ref:
+        # Stock tool outputs: the official 28T gears on motor ports C (+X) and D (-X)
+        # spin about Z; arm_left/right + joint/actuator names are kept for the HAL.
+        att_assets_xml = ""
+        att_bodies_xml = f"""      <!-- Motor C gear output (+X port) -->
+      <body name="arm_left" pos="{ADB_GEAR_C_CENTER[0]:.4f} {ADB_GEAR_C_CENTER[1]:.4f} {ADB_GEAR_C_CENTER[2]:.4f}">
+        <joint name="joint_arm_left" type="hinge" axis="0 0 1" damping="0.003" armature="0.0004"/>
+        <inertial pos="0 0 0" mass="0.045" diaginertia="0.00002 0.00008 0.00008"/>
+{_ref_mesh_geoms_xml(adb_ref["adb_gear_c"], indent="        ")}
+      </body>
+
+      <!-- Motor D gear output (-X port) -->
+      <body name="arm_right" pos="{ADB_GEAR_D_CENTER[0]:.4f} {ADB_GEAR_D_CENTER[1]:.4f} {ADB_GEAR_D_CENTER[2]:.4f}">
+        <joint name="joint_arm_right" type="hinge" axis="0 0 1" damping="0.003" armature="0.0004"/>
+        <inertial pos="0 0 0" mass="0.045" diaginertia="0.00002 0.00008 0.00008"/>
+{_ref_mesh_geoms_xml(adb_ref["adb_gear_d"], indent="        ")}
+      </body>"""
+        att_actuators_xml = """    <motor name="act_arm_left"    joint="joint_arm_left"    gear="1" ctrllimited="true" ctrlrange="-0.22 0.22"/>
+    <motor name="act_arm_right"   joint="joint_arm_right"   gear="1" ctrllimited="true" ctrlrange="-0.22 0.22"/>"""
     else:
         att_assets_xml = ""
         att_bodies_xml = f"""      <!-- Front-Left Motorized Attachment Arm (Default Port C) -->
@@ -253,11 +303,14 @@ def _generate_mjcf(
     <motor name="act_arm_right"   joint="joint_arm_right"   gear="1" ctrllimited="true" ctrlrange="-0.22 0.22"/>"""
 
     # Brick-accurate official LDraw SPIKE Prime 45681 ADB visuals + glossy ABS materials
-    adb_vis = ensure_adb_45681_visuals()
+    adb_vis = {} if has_adb_ref else ensure_adb_45681_visuals()
     has_adb_vis = bool(adb_vis.get("chassis")) and bool(adb_vis.get("wheel"))
 
     extra_assets: list[str] = []
-    if has_adb_vis:
+    if has_adb_ref:
+        for key in ADB_REFERENCE_KEYS:
+            extra_assets.append(format_colored_asset_xml(adb_ref[key], include_materials=True))
+    elif has_adb_vis:
         extra_assets.append(format_colored_asset_xml(adb_vis["chassis"], include_materials=True))
         extra_assets.append(format_colored_asset_xml(adb_vis["wheel"], include_materials=True))
 
@@ -284,7 +337,51 @@ def _generate_mjcf(
 
     ldraw_assets_xml = "\n".join(extra_assets)
 
-    if has_adb_vis:
+    if has_adb_ref:
+        fixed_gears_xml = ""
+        if attachment is not None:
+            # The custom tool replaces the arm bodies; the stock C/D gears stay
+            # fixed on the chassis at the same centers (no extra actuators).
+            fixed_gears_xml = (
+                "\n" + _ref_mesh_geoms_xml(adb_ref["adb_gear_c"], pos=f"{ADB_GEAR_C_CENTER[0]:.4f} {ADB_GEAR_C_CENTER[1]:.4f} {ADB_GEAR_C_CENTER[2]:.4f}", indent="      ")
+                + "\n" + _ref_mesh_geoms_xml(adb_ref["adb_gear_d"], pos=f"{ADB_GEAR_D_CENTER[0]:.4f} {ADB_GEAR_D_CENTER[1]:.4f} {ADB_GEAR_D_CENTER[2]:.4f}", indent="      ")
+            )
+        chassis_vis_xml = (
+            f'      <!-- Calibrated invisible collision hull + part-by-part LDraw SPIKE Prime 45681 ADB -->\n'
+            f'      <geom name="chassis_lower" type="box"\n'
+            f'            pos="0 0 {ch_z_center - 0.016:.4f}"\n'
+            f'            size="{ch_hx:.4f} {ch_hy:.4f} {ch_hz * 0.55:.4f}"\n'
+            f'            rgba="0.44 0.14 0.42 0.0" mass="0" friction="0.4 0.005 0.0005"/>\n'
+            + _ref_mesh_geoms_xml(adb_ref["adb_chassis"], indent="      ")
+            + "\n" + _ref_mesh_geoms_xml(adb_ref["adb_frame_c"], indent="      ")
+            + "\n" + _ref_mesh_geoms_xml(adb_ref["adb_frame_d"], indent="      ")
+            + fixed_gears_xml
+        )
+        wheel_l_vis_xml = (
+            f'        <geom name="geom_wheel_left_tire" type="cylinder" size="{r_w:.4f} {w_w/2:.4f}"\n'
+            f'              euler="1.5707963 0 0" rgba="0.05 0.66 0.84 0.0"\n'
+            f'              friction="{wf[0]:.4f} {wf[1]:.5f} {wf[2]:.5f}" condim="4"/>\n'
+            + _ref_mesh_geoms_xml(
+                adb_ref["adb_wheel"],
+                pos=f"0 {ADB_WHEEL_AXLE_Y_M - half_track:.4f} 0",
+                indent="        ",
+                name_tag="_l",
+            )
+        )
+        wheel_r_vis_xml = (
+            f'        <geom name="geom_wheel_right_tire" type="cylinder" size="{r_w:.4f} {w_w/2:.4f}"\n'
+            f'              euler="1.5707963 0 0" rgba="0.05 0.66 0.84 0.0"\n'
+            f'              friction="{wf[0]:.4f} {wf[1]:.5f} {wf[2]:.5f}" condim="4"/>\n'
+            + _ref_mesh_geoms_xml(
+                adb_ref["adb_wheel"],
+                pos=f"0 {half_track - ADB_WHEEL_AXLE_Y_M:.4f} 0",
+                indent="        ",
+                name_tag="_r",
+            )
+        )
+        # Reference hub: white top at z=0.09630584, LED row 0 at x=-0.022 m (official .ldr).
+        led_matrix_xml = _build_hub_led_matrix_xml(0.09630584, (-0.006, 0.0))
+    elif has_adb_vis:
         chassis_vis_xml = (
             f'      <!-- Calibrated invisible collision hull + stud-accurate LDraw SPIKE Prime 45681 ADB -->\n'
             f'      <geom name="chassis_lower" type="box"\n'
@@ -331,6 +428,10 @@ def _generate_mjcf(
               euler="1.5707963 0 0" material="spike_darkgray" contype="0" conaffinity="0"/>"""
         led_matrix_xml = _build_hub_led_matrix_xml(ch_z_center + 0.036, (-0.008, 0.0))
 
+    # The reconstructed ADB has no protruding support caster; keep the collision
+    # sphere but make it invisible so no invented pillar shows.
+    caster_shade = 'rgba="0.72 0.75 0.78 0.0"' if has_adb_ref else 'material="steel_caster"'
+
     xml = f"""<mujoco model="fll_bioglow_arena">
   <compiler angle="radian" coordinate="local" inertiafromgeom="auto"/>
   <option timestep="0.001" gravity="0 0 -9.81" integrator="implicitfast" solver="Newton" iterations="50" cone="elliptic"/>
@@ -338,7 +439,7 @@ def _generate_mjcf(
   <visual>
     <global offwidth="1600" offheight="900"/>
     <quality shadowsize="4096" offsamples="8"/>
-    <headlight ambient="0.34 0.35 0.38" diffuse="0.52 0.52 0.50" specular="0.22 0.22 0.22"/>
+    <headlight ambient="0.35 0.36 0.39" diffuse="0.34 0.34 0.33" specular="0.15 0.15 0.15"/>
     <rgba haze="0.16 0.19 0.24 1"/>
     <map znear="0.01" zfar="25" shadowclip="4.0"/>
   </visual>
@@ -384,11 +485,11 @@ def _generate_mjcf(
   <worldbody>
     <!-- Studio 3-Point Tournament Hall Lighting with 4K Shadows -->
     <light name="key_overhead" pos="0.85 0.20 2.60" dir="0.14 0.16 -1.0"
-           diffuse="0.76 0.75 0.72" specular="0.32 0.32 0.30" castshadow="true"/>
+           diffuse="0.54 0.52 0.49" specular="0.32 0.32 0.30" castshadow="true"/>
     <light name="fill_right" pos="2.10 1.25 2.10" dir="-0.35 -0.25 -1.0"
-           diffuse="0.34 0.38 0.44" specular="0.14 0.16 0.18" castshadow="false"/>
+           diffuse="0.20 0.22 0.26" specular="0.14 0.16 0.18" castshadow="false"/>
     <light name="rim_north" pos="1.18 2.20 1.50" dir="0.0 -0.75 -0.65"
-           diffuse="0.22 0.23 0.26" specular="0.12 0.12 0.14" castshadow="false"/>
+           diffuse="0.16 0.17 0.19" specular="0.12 0.12 0.14" castshadow="false"/>
 
     <!-- Tournament Hall Floor & Wooden FLL Table Legs (visual only) -->
     <geom name="hall_floor" type="plane" pos="1.181 0.5715 -0.76" size="8 8 0.1"
@@ -441,7 +542,7 @@ def _generate_mjcf(
       <geom name="primary_caster" type="sphere"
             pos="{profile.caster_x_offset_m:.4f} 0 {caster_z:.4f}"
             size="{caster_r:.4f}"
-            material="steel_caster" mass="0"
+            {caster_shade} mass="0"
             friction="{cf[0]:.4f} {cf[1]:.5f} {cf[2]:.5f}" condim="3"/>
       <geom name="antitip_skid" type="sphere"
             pos="{-profile.caster_x_offset_m:.4f} 0 {caster_z + 0.004:.4f}"
@@ -535,7 +636,7 @@ class FLLScene:
                     1.0,
                 ]
             else:
-                self.model.geom_rgba[gid] = [0.22, 0.23, 0.26, 0.35]
+                self.model.geom_rgba[gid] = [0.78, 0.79, 0.82, 0.16]
 
     def reset(
         self,

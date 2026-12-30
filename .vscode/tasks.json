@@ -1,0 +1,16 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "FLL: Run Scrimmage 3 PD",
+      "type": "shell",
+      "command": "uv run fll-sim run \"../robot/Scrimmage_3_PD.llsp3\" --attachment adb_dozer_blade --missions all --x 0.35 --y 0.22 --heading -90",
+      "osx": {
+        "command": "DYLD_LIBRARY_PATH=\"$(uv run python -c 'import sys; print(sys.base_prefix)')/lib\" uv run mjpython .venv/bin/fll-sim run \"../robot/Scrimmage_3_PD.llsp3\" --attachment adb_dozer_blade --missions all --x 0.35 --y 0.22 --heading -90"
+      },
+      "options": { "cwd": "${workspaceFolder}/sim" },
+      "group": { "kind": "build", "isDefault": true },
+      "problemMatcher": []
+    }
+  ]
+}

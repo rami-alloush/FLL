@@ -38,6 +38,10 @@ ULTRASONIC_CONE_RAYS_DEG: tuple[tuple[float, float], ...] = (
     (0.0, -4.0),   # -4 deg pitch
 )
 
+# mj_ray geomgroup mask: every group except 2 (decorative detail geoms, which are
+# visible in renders but must never register as ultrasonic echoes).
+ULTRASONIC_GEOMGROUP = np.array([1, 1, 0, 1, 1, 1], dtype=np.uint8)
+
 
 @dataclass
 class MotorState:
@@ -565,7 +569,7 @@ class SpikeHAL:
                 self.scene.data,
                 origin,
                 ray_dir,
-                None,
+                ULTRASONIC_GEOMGROUP,
                 1,
                 body_exclude,
                 geomid,

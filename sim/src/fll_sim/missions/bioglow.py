@@ -25,7 +25,8 @@ if TYPE_CHECKING:
     from fll_sim.cad.visuals import ColoredMeshPart
     from fll_sim.engine.scene import FLLScene
 
-from fll_sim.cad.visuals import format_colored_geom_xml
+from fll_sim.cad.reference import reference_assemblies, reference_available
+from fll_sim.cad.visuals import colored_material_properties, format_colored_geom_xml
 from fll_sim.missions.lego_parts import (
     MISSIONS_LDRAW_CACHE_DIR,
     ensure_bioglow_mission_assemblies,
@@ -63,8 +64,30 @@ M04_SLOT_OFFSETS: tuple[tuple[float, float], ...] = (
 M04_SLOT_YAWS: tuple[float, ...] = (-1.18, -0.785, -0.38)
 M04_SLOT_NAMES: tuple[str, ...] = ("west", "center", "east")
 
-_ABS_SPECULAR = "0.52"
-_ABS_SHININESS = "0.62"
+# Assembly keys emitted by tools/build_reference_models.py per mission.  The baked
+# .msh meshes already contain every body-local offset, so `asm_xml` runs them at the
+# identity pose in reference mode (no invented connector details either).
+REFERENCE_MISSION_KEYS: dict[str, tuple[str, ...]] = {
+    "M01": ("m01_west_anchor", "m01_east_turntable", "m01_drone", "m01_lidar_base", "m01_lidar_map"),
+    "M02": ("m02_base", "m02_trigger", "m02_seed_1", "m02_seed_2", "m02_seed_3"),
+    "M03": ("m03_base", "m03_rock", "m03_flag_beam"),
+    "M04": (
+        "m04_nest",
+        *(f"m04_leaf_{s}" for s in M04_SLOT_NAMES),
+        *(f"m04_katydid_{s}" for s in M04_SLOT_NAMES),
+    ),
+    "M05": ("m05_base", "m05_root_arm"),
+    "M06": ("m06_m07_base_plate", "m06_nest", "m06_gear_wheel", "m06_ant"),
+    "M07": ("m06_m07_base_plate", "m07_tower", "m07_mycelium", "m07_scissor_arm"),
+    "M08": ("m08_m09_tree", "m08_vine"),
+    "M09": ("m08_m09_tree", "m09_platform", "m09_camera", "m09_seed"),
+    "M10": ("m10_snail", "m10_spider"),
+    "M11": ("m11_base", "m11_cover"),
+    "M12": ("m12_tree", "m12_cane", "m12_tie", "m12_post"),
+    "M13": ("m13_dock", "m13_trees"),
+    "M14": ("m14_station",),
+    "M15": ("m15_building", "m15_canopy", "m15_skylight", "m15_compost"),
+}
 
 
 @dataclass
@@ -180,12 +203,14 @@ class _RenderCtx:
         assemblies: dict[str, list["ColoredMeshPart"]] | None = None,
         legacy_lv: dict[str, list["ColoredMeshPart"]] | None = None,
         emit_materials: bool = False,
+        ref_mode: bool = False,
     ) -> None:
         self.assemblies = assemblies or {}
         self.legacy_lv = legacy_lv or {}
         self.emit_materials = emit_materials
+        self.ref_mode = ref_mode
         self._meshes: dict[str, Path] = {}
-        self._materials: dict[str, tuple[float, float, float, float]] = {}
+        self._materials: dict[str, tuple[int, tuple[float, float, float, float]]] = {}
 
     def has_asm(self, key: str) -> bool:
         return bool(self.assemblies.get(key))
@@ -193,15 +218,26 @@ class _RenderCtx:
     def has_legacy(self, key: str) -> bool:
         return bool(self.legacy_lv.get(key))
 
-    def register_color_material(self, name: str, rgba: tuple[float, float, float, float]) -> str:
-        self._materials.setdefault(name, rgba)
+    def register_color_material(
+        self,
+        name: str,
+        rgba: tuple[float, float, float, float],
+        color_code: int = 16,
+    ) -> str:
+        self._materials.setdefault(name, (color_code, rgba))
         return name
 
-    def appearance(self, rgba_str: str, hidden: bool = False) -> str:
-        """Returns `rgba="... 0.0"` when hidden, or glossy ABS `material="..."` / `rgba="..."`."""
+    def appearance(self, rgba_str: str, hidden: bool = False, ray_visible: bool = True) -> str:
+        """Returns a near-invisible `rgba` when hidden, or glossy ABS `material=` / `rgba=`.
+
+        Hidden collision proxies keep alpha=0.000001 in reference mode so the
+        ultrasonic ray still registers them; non-colliding proxies pass
+        ``ray_visible=False`` to stay exactly alpha 0.
+        """
         parts = [float(v) for v in rgba_str.split()]
         if hidden:
-            return f'rgba="{parts[0]:.2f} {parts[1]:.2f} {parts[2]:.2f} 0.0"'
+            alpha = "0.000001" if (self.ref_mode and ray_visible) else "0.0"
+            return f'rgba="{parts[0]:.2f} {parts[1]:.2f} {parts[2]:.2f} {alpha}"'
         if not self.emit_materials:
             return f'rgba="{rgba_str}"'
         r, g, b = parts[0], parts[1], parts[2]
@@ -221,22 +257,27 @@ class _RenderCtx:
         parts = self.assemblies.get(key)
         if not parts:
             return ""
+        if self.ref_mode:
+            # Baked .msh meshes already carry every body-local offset; emit them at
+            # the identity pose as massless group-2 visuals (excluded from raycasts).
+            pos, euler = "0 0 0", None
         eu = f' euler="{euler}"' if euler else ""
+        grp = ' group="2"' if self.ref_mode else ""
         lines: list[str] = []
         for p in parts:
             self._meshes.setdefault(p.mesh_name, p.obj_path)
             if self.emit_materials:
                 mname = f"lego_abs_c{p.color_code}"
-                self.register_color_material(mname, p.rgba)
+                self.register_color_material(mname, p.rgba, p.color_code)
                 lines.append(
                     f'{indent}<geom name="{prefix}_{p.mesh_name}" type="mesh" mesh="{p.mesh_name}" '
-                    f'pos="{pos}"{eu} material="{mname}" contype="0" conaffinity="0" mass="0"/>'
+                    f'pos="{pos}"{eu}{grp} material="{mname}" contype="0" conaffinity="0" mass="0"/>'
                 )
             else:
                 r, g, b, a = p.rgba
                 lines.append(
                     f'{indent}<geom name="{prefix}_{p.mesh_name}" type="mesh" mesh="{p.mesh_name}" '
-                    f'pos="{pos}"{eu} rgba="{r:.3f} {g:.3f} {b:.3f} {a:.2f}" contype="0" conaffinity="0" mass="0"/>'
+                    f'pos="{pos}"{eu}{grp} rgba="{r:.3f} {g:.3f} {b:.3f} {a:.2f}" contype="0" conaffinity="0" mass="0"/>'
                 )
         return "\n" + "\n".join(lines)
 
@@ -261,10 +302,13 @@ class _RenderCtx:
 
     def build_materials_xml(self) -> str:
         lines: list[str] = []
-        for mname, (r, g, b, a) in sorted(self._materials.items()):
+        for mname, (code, rgba) in sorted(self._materials.items()):
+            r, g, b, a = rgba
+            props = colored_material_properties(code, rgba)
+            refl = f' reflectance="{props["reflectance"]:.2f}"' if props["reflectance"] > 0.0 else ""
             lines.append(
                 f'    <material name="{mname}" rgba="{r:.3f} {g:.3f} {b:.3f} {a:.2f}" '
-                f'specular="{_ABS_SPECULAR}" shininess="{_ABS_SHININESS}"/>'
+                f'specular="{props["specular"]:.2f}" shininess="{props["shininess"]:.2f}"{refl}/>'
             )
         return "\n".join(lines)
 
@@ -307,8 +351,8 @@ def _mjcf_m01_drone_survey(ctx: _RenderCtx) -> str:
       <geom name="m01_east_turntable" type="cylinder" pos="{half_span:.4f} 0 0.018" size="0.036 0.018" {ctx.appearance("0.45 0.47 0.50 1", h_e)}/>
       <geom name="m01_operator" type="cylinder" pos="{half_span + 0.008:.4f} 0 0.048" size="0.010 0.016" {ctx.appearance("0.95 0.80 0.12 1", h_e)}/>{v_e}
       <!-- Twin black guide rails (gently sloped upward from West anchor to East turntable per Prepack p. 1) -->
-      <geom name="m01_rail_s" type="box" pos="0 -0.020 0.025" euler="0 -0.0114 0" size="{half_span:.4f} 0.003 0.003" {ctx.appearance("0.12 0.12 0.14 1")} contype="0" conaffinity="0"/>
-      <geom name="m01_rail_n" type="box" pos="0  0.020 0.025" euler="0 -0.0114 0" size="{half_span:.4f} 0.003 0.003" {ctx.appearance("0.12 0.12 0.14 1")} contype="0" conaffinity="0"/>
+      <geom name="m01_rail_s" type="box" pos="0 -0.020 0.025" euler="0 -0.0114 0" size="{half_span:.4f} 0.003 0.003" {ctx.appearance("0.12 0.12 0.14 1", ctx.ref_mode, ray_visible=False)} contype="0" conaffinity="0"/>
+      <geom name="m01_rail_n" type="box" pos="0  0.020 0.025" euler="0 -0.0114 0" size="{half_span:.4f} 0.003 0.003" {ctx.appearance("0.12 0.12 0.14 1", ctx.ref_mode, ray_visible=False)} contype="0" conaffinity="0"/>
       <!-- Sliding Drone Carriage (slides East along gently sloped +X rail, lifting blue under-brick off mat) -->
       <body name="m01_drone" pos="{xd - mid_x:.4f} 0 0.025">
         <joint name="m01_drone_slide" type="slide" axis="0.9999 0 0.0114" range="-0.18 0.20" damping="0.04" frictionloss="0.06"/>
@@ -342,13 +386,20 @@ def _mjcf_m02_exploding_seeds(ctx: _RenderCtx) -> str:
     x, y = _mat_xy(0.636, 0.541)
     h_b = ctx.has_asm("m02_base")
     h_t = ctx.has_asm("m02_trigger")
-    h_s = ctx.has_asm("m02_seed")
+    # Reference builds bake each of the 3 seed pods separately; the legacy catalog
+    # reuses one "m02_seed" assembly for all three bodies.
+    seed_keys = (
+        ("m02_seed_1", "m02_seed_2", "m02_seed_3")
+        if ctx.ref_mode
+        else ("m02_seed", "m02_seed", "m02_seed")
+    )
+    h_s = any(ctx.has_asm(k) for k in seed_keys)
 
     v_b = ctx.asm_xml("m02_base", "m02_bs", pos="0 0 0")
     v_t = ctx.asm_xml("m02_trigger", "m02_tr", pos="0 0 0", indent="        ")
-    v_s1 = ctx.asm_xml("m02_seed", "m02_sd1", pos="0 0 0")
-    v_s2 = ctx.asm_xml("m02_seed", "m02_sd2", pos="0 0 0")
-    v_s3 = ctx.asm_xml("m02_seed", "m02_sd3", pos="0 0 0")
+    v_s1 = ctx.asm_xml(seed_keys[0], "m02_sd1", pos="0 0 0")
+    v_s2 = ctx.asm_xml(seed_keys[1], "m02_sd2", pos="0 0 0")
+    v_s3 = ctx.asm_xml(seed_keys[2], "m02_sd3", pos="0 0 0")
 
     return f"""
     <!-- Mission 02: Exploding Seeds -->
@@ -365,8 +416,8 @@ def _mjcf_m02_exploding_seeds(ctx: _RenderCtx) -> str:
         <site name="m02_tendon_arm_site" pos="0 0 -0.018" size="0.002" rgba="0.62 0.86 0.22 0.0"/>
         <geom name="m02_lever_bar" type="box" pos="0 0 0.040" size="0.010 0.044 0.036" {ctx.appearance("0.58 0.82 0.24 1", h_t)}/>
         <!-- Decorative yellow/lime seed hoops (non-colliding visual cues) -->
-        <geom name="m02_hoop_l" type="capsule" pos="0  0.042 0.088" size="0.004 0.024" euler="0.6 0 0" {ctx.appearance("0.62 0.86 0.22 1", h_t)} contype="0" conaffinity="0"/>
-        <geom name="m02_hoop_r" type="capsule" pos="0 -0.042 0.088" size="0.004 0.024" euler="-0.6 0 0" {ctx.appearance("0.62 0.86 0.22 1", h_t)} contype="0" conaffinity="0"/>
+        <geom name="m02_hoop_l" type="capsule" pos="0  0.042 0.088" size="0.004 0.024" euler="0.6 0 0" {ctx.appearance("0.62 0.86 0.22 1", h_t, ray_visible=False)} contype="0" conaffinity="0"/>
+        <geom name="m02_hoop_r" type="capsule" pos="0 -0.042 0.088" size="0.004 0.024" euler="-0.6 0 0" {ctx.appearance("0.62 0.86 0.22 1", h_t, ray_visible=False)} contype="0" conaffinity="0"/>
         <!-- Balanced top seed perch tray with subtle 3 mm side lips so seeds never drift at rest -->
         <geom name="m02_perch_tray" type="box" pos="0 0 0.078" size="0.018 0.048 0.004" {ctx.appearance("0.90 0.78 0.18 1", h_t)}/>
         <geom name="m02_perch_lip_f" type="box" pos=" 0.015 0 0.083" size="0.0025 0.048 0.0025" rgba="0.90 0.78 0.18 0.0"/>
@@ -409,8 +460,13 @@ def _mjcf_m03_flip_the_rock(ctx: _RenderCtx) -> str:
         v_r = ctx.legacy_xml("leaves_green", "m03_leaves", pos="0.044 0.022 0.040", indent="        ")
 
     if ctx.has_asm("m03_flag_beam"):
-        v_b1 = ctx.asm_xml("m03_flag_beam", "m03_fb1", pos="0 0 0.046", indent="        ")
-        v_b2 = ctx.asm_xml("m03_flag_beam", "m03_fb2", pos="-0.072 0.084 0.046", indent="        ")
+        if ctx.ref_mode:
+            # The baked mesh already contains both red levers in flag-body coords.
+            v_b1 = ctx.asm_xml("m03_flag_beam", "m03_fb", pos="0 0 0", indent="        ")
+            v_b2 = ""
+        else:
+            v_b1 = ctx.asm_xml("m03_flag_beam", "m03_fb1", pos="0 0 0.046", indent="        ")
+            v_b2 = ctx.asm_xml("m03_flag_beam", "m03_fb2", pos="-0.072 0.084 0.046", indent="        ")
     else:
         v_b1 = ctx.legacy_xml("beam_11_red", "m03_fb1", pos="0 0 0.046", indent="        ")
         v_b2 = ctx.legacy_xml("beam_11_red", "m03_fb2", pos="-0.072 0.084 0.046", indent="        ")
@@ -456,17 +512,27 @@ def _mjcf_m04_lucky_leaves(ctx: _RenderCtx, m04_layout: int = 0) -> str:
     l2_dx, l2_dy = M04_SLOT_OFFSETS[leaf_slots[1]]
     l2_yaw = M04_SLOT_YAWS[leaf_slots[1]]
 
-    h_lf = ctx.has_asm("m04_leaf")
-    h_kt = ctx.has_asm("m04_katydid")
-    v_l1 = ctx.asm_xml("m04_leaf", "m04_lf1", pos="0 0 0")
-    v_l2 = ctx.asm_xml("m04_leaf", "m04_lf2", pos="0 0 0")
-    v_kt = ctx.asm_xml("m04_katydid", "m04_kt", pos="0 0 0")
+    if ctx.ref_mode:
+        # Baked meshes are per-slot variants: leaf_west/center/east and
+        # katydid_west/center/east, plus the nest itself.
+        leaf_key1 = f"m04_leaf_{M04_SLOT_NAMES[leaf_slots[0]]}"
+        leaf_key2 = f"m04_leaf_{M04_SLOT_NAMES[leaf_slots[1]]}"
+        kat_key = f"m04_katydid_{M04_SLOT_NAMES[layout]}"
+    else:
+        leaf_key1 = leaf_key2 = "m04_leaf"
+        kat_key = "m04_katydid"
+    h_lf = ctx.has_asm(leaf_key1) or ctx.has_asm(leaf_key2) or ctx.has_asm("m04_leaf")
+    h_kt = ctx.has_asm(kat_key)
+    v_nest = ctx.asm_xml("m04_nest", "m04_nest", pos="0 0 0")
+    v_l1 = ctx.asm_xml(leaf_key1, "m04_lf1", pos="0 0 0")
+    v_l2 = ctx.asm_xml(leaf_key2, "m04_lf2", pos="0 0 0")
+    v_kt = ctx.asm_xml(kat_key, "m04_kt", pos="0 0 0")
     slot_label = M04_SLOT_NAMES[layout]
 
     return f"""
     <!-- Mission 04: Lucky Leaves (layout={layout}:{slot_label}, 2 Removable Leaves + 1 Katydid) -->
     <body name="m04_nest_marker" pos="{x:.4f} {y:.4f} 0.0" euler="0 0 -0.785">
-      <geom name="m04_nest_rim" type="box" pos="0 -0.02 0.003" size="0.056 0.042 0.003" rgba="0.18 0.45 0.20 0.0" contype="0" conaffinity="0"/>
+      <geom name="m04_nest_rim" type="box" pos="0 -0.02 0.003" size="0.056 0.042 0.003" rgba="0.18 0.45 0.20 0.0" contype="0" conaffinity="0"/>{v_nest}
     </body>
     <!-- Leaf 1 (slot {leaf_slots[0]}: {M04_SLOT_NAMES[leaf_slots[0]]}) -->
     <body name="m04_leaf_1" pos="{x + l1_dx:.4f} {y + l1_dy:.4f} 0.014" euler="0 0 {l1_yaw:.4f}">
@@ -576,7 +642,7 @@ def _mjcf_m06_m07_fungus_and_ants(
       <body name="m06_gear" pos="-0.048 -0.042 0.036">
         <joint name="m06_gear_joint" type="hinge" axis="0 1 0" damping="0.00002"/>
         <inertial pos="0 0 0" mass="0.006" diaginertia="0.000002 0.000002 0.000002"/>
-        <geom name="m06_gear_disc" type="cylinder" pos="0 0 0" size="0.013 0.004" euler="1.5708 0 0" {ctx.appearance("0.64 0.66 0.68 1", h_gr)} contype="0" conaffinity="0"/>{v_gr}
+        <geom name="m06_gear_disc" type="cylinder" pos="0 0 0" size="0.013 0.004" euler="1.5708 0 0" {ctx.appearance("0.64 0.66 0.68 1", h_gr, ray_visible=False)} contype="0" conaffinity="0"/>{v_gr}
       </body>
       <!-- 4 Vertical Leaf Fragments inside nest (visual + lightly held) -->
       <geom name="m06_leaf_g" type="box" pos="-0.062 -0.020 0.088" size="0.005 0.010 0.024" {ctx.appearance("0.14 0.68 0.28 1", h_nst)}/>
@@ -584,13 +650,13 @@ def _mjcf_m06_m07_fungus_and_ants(
       <geom name="m06_leaf_y" type="box" pos="-0.038  0.004 0.090" size="0.005 0.010 0.025" {ctx.appearance("0.95 0.82 0.14 1", h_nst)}/>
       <geom name="m06_leaf_w" type="box" pos="-0.026  0.010 0.086" size="0.005 0.010 0.022" {ctx.appearance("0.94 0.94 0.94 1", h_nst)}/>
       <!-- White geared rack extending South-West toward Ant -->
-      <geom name="m06_rack_rail" type="box" pos="-0.064 -0.072 0.012" size="0.010 0.045 0.006" euler="0 0 -0.45" {ctx.appearance("0.92 0.92 0.94 1", h_nst)} contype="0" conaffinity="0"/>
+      <geom name="m06_rack_rail" type="box" pos="-0.064 -0.072 0.012" size="0.010 0.045 0.006" euler="0 0 -0.45" {ctx.appearance("0.92 0.92 0.94 1", h_nst, ray_visible=False)} contype="0" conaffinity="0"/>
       <!-- Red Leafcutter Ant sliding along rack into nest -->
       <body name="m06_ant" pos="{xa - x:.4f} {ya - y:.4f} 0.020">
         <joint name="m06_ant_slide" type="slide" axis="0.488 0.873 0" range="-0.02 0.115" damping="0.05" frictionloss="0.06"/>
         <inertial pos="0 0 0.005" mass="0.028" diaginertia="0.000015 0.000015 0.000015"/>
         <geom name="m06_ant_body" type="box" pos="0 0 0.006" size="0.012 0.016 0.010" {ctx.appearance("0.84 0.14 0.14 1", h_ant)}/>
-        <geom name="m06_ant_leaf" type="box" pos="0.014 0.006 0.012" size="0.010 0.008 0.010" {ctx.appearance("0.14 0.68 0.28 1", h_ant)} contype="0" conaffinity="0"/>{v_ant}
+        <geom name="m06_ant_leaf" type="box" pos="0.014 0.006 0.012" size="0.010 0.008 0.010" {ctx.appearance("0.14 0.68 0.28 1", h_ant, ray_visible=False)} contype="0" conaffinity="0"/>{v_ant}
       </body>""")
 
     if include_m07:
@@ -617,7 +683,7 @@ def _mjcf_m06_m07_fungus_and_ants(
       <body name="m07_scissor" pos="0.053 0.014 0.048">
         <joint name="m07_scissor_joint" type="hinge" axis="1 0 0" range="-0.15 1.45" damping="0.0004"/>
         <inertial pos="0 0 0" mass="0.008" diaginertia="0.000003 0.000003 0.000003"/>
-        <geom name="m07_scissor_bar" type="box" pos="0 0 0" size="0.028 0.005 0.026" {ctx.appearance("0.92 0.93 0.95 1", h_sc)} contype="0" conaffinity="0"/>{v_sc}
+        <geom name="m07_scissor_bar" type="box" pos="0 0 0" size="0.028 0.005 0.026" {ctx.appearance("0.92 0.93 0.95 1", h_sc, ray_visible=False)} contype="0" conaffinity="0"/>{v_sc}
       </body>
       <body name="m07_mycelium" pos="0.053 -0.052 0.052">
         <joint name="m07_mycelium_joint" type="slide" axis="0 1 0" range="0.0 0.098" damping="0.06" frictionloss="0.14"/>
@@ -662,8 +728,8 @@ def _mjcf_m08_m09_rainforest_tree(
       <geom name="m08_m09_roots" type="box" pos="0 0 0.008" size="0.072 0.056 0.008" {ctx.appearance("0.34 0.22 0.12 1", h_tr)}/>
       <!-- Tall brown tree trunk (~24 cm) + green canopy branches -->
       <geom name="m08_m09_trunk" type="box" pos="0 0.012 0.125" size="0.028 0.028 0.118" {ctx.appearance("0.46 0.24 0.12 1", h_tr)}/>
-      <geom name="m08_m09_canopy_l" type="box" pos="-0.065 0.012 0.238" size="0.065 0.042 0.010" {ctx.appearance("0.16 0.66 0.24 1", h_can)} contype="0" conaffinity="0"/>
-      <geom name="m08_m09_canopy_r" type="box" pos=" 0.065 0.012 0.238" size="0.065 0.042 0.010" {ctx.appearance("0.16 0.66 0.24 1", h_can)} contype="0" conaffinity="0"/>{v_tr}"""]
+      <geom name="m08_m09_canopy_l" type="box" pos="-0.065 0.012 0.238" size="0.065 0.042 0.010" {ctx.appearance("0.16 0.66 0.24 1", h_can, ray_visible=False)} contype="0" conaffinity="0"/>
+      <geom name="m08_m09_canopy_r" type="box" pos=" 0.065 0.012 0.238" size="0.065 0.042 0.010" {ctx.appearance("0.16 0.66 0.24 1", h_can, ray_visible=False)} contype="0" conaffinity="0"/>{v_tr}"""]
 
     if include_m08:
         h_vn = ctx.has_asm("m08_vine")
@@ -747,7 +813,7 @@ def _mjcf_m10_fragile_microhabitats(ctx: _RenderCtx) -> str:
       <inertial pos="0 0 0" mass="0.042" diaginertia="0.00005 0.00003 0.00004"/>
       <geom name="m10_spider_foot" type="box" pos="0 0 -0.042" size="0.042 0.016 0.006" {ctx.appearance("0.16 0.62 0.28 1", h_sp_full)} friction="0.65 0.005 0.001"/>
       <geom name="m10_spider_grid" type="box" pos="0 0 0.002" size="0.040 0.007 0.044" {ctx.appearance("0.92 0.93 0.95 1", h_sp_grid)}/>
-      <geom name="m10_spider_bug"  type="sphere" pos="0 -0.009 0.004" size="0.009" {ctx.appearance("0.10 0.10 0.12 1", h_sp_bug)} contype="0" conaffinity="0"/>{v_sp}
+      <geom name="m10_spider_bug"  type="sphere" pos="0 -0.009 0.004" size="0.009" {ctx.appearance("0.10 0.10 0.12 1", h_sp_bug, ray_visible=False)} contype="0" conaffinity="0"/>{v_sp}
     </body>
 """
 
@@ -774,7 +840,7 @@ def _mjcf_m11_window_to_the_past(ctx: _RenderCtx) -> str:
       <geom name="m11_plate" type="box" pos="0 0 0.007" size="0.056 0.052 0.007" {ctx.appearance("0.68 0.18 0.14 1", h_b)}/>
       <geom name="m11_mound" type="box" pos="-0.010 0 0.046" size="0.038 0.042 0.038" {ctx.appearance("0.44 0.24 0.14 1", h_b)}/>
       <geom name="m11_garden_top" type="box" pos="-0.010 0 0.088" size="0.040 0.044 0.008" {ctx.appearance("0.16 0.66 0.26 1", h_b)}/>
-      <geom name="m11_flower" type="cylinder" pos="-0.010 0 0.116" size="0.014 0.022" {ctx.appearance("0.96 0.68 0.16 1", h_b)} contype="0" conaffinity="0"/>{v_b}
+      <geom name="m11_flower" type="cylinder" pos="-0.010 0 0.116" size="0.014 0.022" {ctx.appearance("0.96 0.68 0.16 1", h_b, ray_visible=False)} contype="0" conaffinity="0"/>{v_b}
       <!-- Hinged brown Root Cover door (folds down flat onto mat when red bar is pushed/pulled) -->
       <body name="m11_cover" pos="0.034 0 0.017">
         <joint name="m11_cover_joint" type="hinge" axis="0 1 0" range="0.0 1.54" damping="0.005" frictionloss="0.007"/>
@@ -820,7 +886,7 @@ def _mjcf_m12_forest_elder(ctx: _RenderCtx) -> str:
     <body name="m12_tree_base" pos="{xt:.4f} {yt:.4f} 0.0">
       <geom name="m12_round_base" type="cylinder" pos="0 0 0.008" size="0.038 0.008" {ctx.appearance("0.16 0.58 0.24 1", h_tr)}/>
       <geom name="m12_trunk" type="cylinder" pos="0 0 0.088" size="0.016 0.076" {ctx.appearance("0.82 0.72 0.52 1", h_tr)}/>
-      <geom name="m12_canopy" type="box" pos="-0.020 0.012 0.172" size="0.046 0.036 0.012" {ctx.appearance("0.16 0.64 0.24 1", h_can)} contype="0" conaffinity="0"/>{v_tr}
+      <geom name="m12_canopy" type="box" pos="-0.020 0.012 0.172" size="0.046 0.036 0.012" {ctx.appearance("0.16 0.64 0.24 1", h_can, ray_visible=False)} contype="0" conaffinity="0"/>{v_tr}
       <!-- Hinged brown Cane (starts flat on mat pointing North-West; raises up to touch tree = 20 pts) -->
       <body name="m12_cane" pos="-0.038 0.016 0.020" euler="0 0 0.40">
         <joint name="m12_cane_joint" type="hinge" axis="0 1 0" range="-0.05 1.48" damping="0.006" frictionloss="0.008"/>
@@ -1035,12 +1101,25 @@ def build_missions_bundle(
     docks = parse_dock_assignment(dock_assignment)
     layout = _validate_m04_layout(m04_layout)
 
-    assemblies = (
-        ensure_bioglow_mission_assemblies(mission_list, cache_dir=cache_dir, ldraw_dir=ldraw_dir)
-        if use_lego_visuals
-        else {}
+    # Prefer the baked part-by-part .msh reconstructions when available and the
+    # caller did not request a custom legacy cache/ldraw override.
+    ref_mode = (
+        use_lego_visuals
+        and Path(cache_dir) == MISSIONS_LDRAW_CACHE_DIR
+        and ldraw_dir is None
+        and reference_available()
     )
-    ctx = _RenderCtx(assemblies=assemblies, emit_materials=True)
+    if ref_mode:
+        all_ref = reference_assemblies()
+        wanted = {k for mid in mission_list for k in REFERENCE_MISSION_KEYS.get(mid, ())}
+        assemblies = {k: all_ref[k] for k in wanted if k in all_ref}
+    else:
+        assemblies = (
+            ensure_bioglow_mission_assemblies(mission_list, cache_dir=cache_dir, ldraw_dir=ldraw_dir)
+            if use_lego_visuals
+            else {}
+        )
+    ctx = _RenderCtx(assemblies=assemblies, emit_materials=True, ref_mode=ref_mode)
     worldbody_xml = _build_worldbody_chunks(mset, docks, ctx, m04_layout=layout)
 
     return MissionSceneBundle(

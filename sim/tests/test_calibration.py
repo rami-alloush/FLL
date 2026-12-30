@@ -44,8 +44,11 @@ def test_run_sim_calibration_suite_default_profile():
     # Wall stall push against East wall
     assert report.wall_stall_detected is True
     assert abs(report.wall_stall_linear_speed_mps) < 0.02
-    assert 1.9 < report.wall_stall_final_x_m < TABLE_LENGTH_M
-    assert 40.0 < report.wall_stall_distance_mm < 250.0
+    # The bare base stalls on its chassis, leaving the sensor inside its 40 mm blind zone.
+    gap_m = TABLE_LENGTH_M - report.wall_stall_final_x_m
+    assert abs(gap_m - profile.chassis_length_m / 2) < 0.002
+    assert 0 < gap_m - profile.sensors['distance']['pos_m'][0] < 0.040
+    assert report.wall_stall_distance_mm == 2000.0  # no echo
 
     # Mat reflectance (white Launch Area vs black Home strip)
     assert report.mat_white_reflection > 85

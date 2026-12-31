@@ -317,10 +317,18 @@ def test_ultrasonic_7_ray_cone_detects_off_center_obstacle_and_is_exact_on_flat_
             hal_obs.apply_controls(scene_obs.dt)
             mujoco.mj_step(scene_obs.model, scene_obs.data)
 
-        # At official Rz(6 deg) pose, the red Support Tie stands on the South side (y=0.736 m)
-        # so the -0.022 m ray legitimately detects m12_tie first; move m12_tie aside afterward
-        # to symmetrically verify both +/-0.022 m off-center echoes against the bare 16 mm trunk.
+        # At official Rz(6 deg) pose, the full-envelope M12 root seed (height 44.4 mm) sits
+        # directly ahead on the West side, and the red Support Tie stands on the South side
+        # (y=0.736 m); verify both echoes in order before moving them aside to symmetrically
+        # verify both +/-0.022 m off-center echoes against the bare 16 mm trunk.
         if lateral_offset_m < 0.0:
+            seed_cone_mm = hal_obs.distance_mm("F")
+            assert 70.0 < seed_cone_mm < 105.0, f"Expected West M12 seed echo, got {seed_cone_mm:.1f} mm"
+            seed_jid = mujoco.mj_name2id(scene_obs.model, mujoco.mjtObj.mjOBJ_JOINT, "m12_seed_fj")
+            seed_qa = int(scene_obs.model.jnt_qposadr[seed_jid])
+            scene_obs.data.qpos[seed_qa : seed_qa + 3] = [0.10, 0.12, 0.05]
+            mujoco.mj_forward(scene_obs.model, scene_obs.data)
+
             tie_cone_mm = hal_obs.distance_mm("F")
             assert 140.0 < tie_cone_mm < 210.0, f"Expected South M12 support tie echo, got {tie_cone_mm:.1f} mm"
             tie_jid = mujoco.mj_name2id(scene_obs.model, mujoco.mjtObj.mjOBJ_JOINT, "m12_tie_fj")

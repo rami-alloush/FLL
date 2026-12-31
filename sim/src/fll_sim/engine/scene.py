@@ -636,6 +636,19 @@ class FLLScene:
                 gid = mujoco.mj_name2id(self.model, mujoco.mjtObj.mjOBJ_GEOM, f"hub_led_{row}_{col}")
                 self._led_geom_ids.append(gid)
         self._m04_katydid_bid = mujoco.mj_name2id(self.model, mujoco.mjtObj.mjOBJ_BODY, "m04_katydid")
+        for s_jname in (
+            "m02_seed_1_fj",
+            "m02_seed_2_fj",
+            "m02_seed_3_fj",
+            "m09_seed_fj",
+            "m11_seed_fj",
+            "m12_seed_fj",
+        ):
+            jid = mujoco.mj_name2id(self.model, mujoco.mjtObj.mjOBJ_JOINT, s_jname)
+            if jid >= 0:
+                dadr = int(self.model.jnt_dofadr[jid])
+                self.model.dof_damping[dadr : dadr + 3] = 0.08
+                self.model.dof_damping[dadr + 3 : dadr + 6] = 0.0003
 
     def update_match_flags(self) -> None:
         """Tracks sticky rulebook flags (e.g., M04 Update 01 katydid leaving leaf habitat)."""

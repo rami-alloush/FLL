@@ -864,6 +864,186 @@
     "faces": 3176
    }
   ],
+  "m02_hose2_1": [
+   {
+    "mesh": "build_m02_hose2_1_c27",
+    "file": "build_m02_hose2_1_c27.msh",
+    "color": 27,
+    "rgba": [
+     0.6471,
+     0.7922,
+     0.0941,
+     1.0
+    ],
+    "verts": 2065,
+    "faces": 3736
+   }
+  ],
+  "m02_hose2_2": [
+   {
+    "mesh": "build_m02_hose2_2_c27",
+    "file": "build_m02_hose2_2_c27.msh",
+    "color": 27,
+    "rgba": [
+     0.6471,
+     0.7922,
+     0.0941,
+     1.0
+    ],
+    "verts": 2081,
+    "faces": 3840
+   }
+  ],
+  "m02_hose2_3": [
+   {
+    "mesh": "build_m02_hose2_3_c27",
+    "file": "build_m02_hose2_3_c27.msh",
+    "color": 27,
+    "rgba": [
+     0.6471,
+     0.7922,
+     0.0941,
+     1.0
+    ],
+    "verts": 1872,
+    "faces": 3456
+   }
+  ],
+  "m02_hose2_4": [
+   {
+    "mesh": "build_m02_hose2_4_c27",
+    "file": "build_m02_hose2_4_c27.msh",
+    "color": 27,
+    "rgba": [
+     0.6471,
+     0.7922,
+     0.0941,
+     1.0
+    ],
+    "verts": 2080,
+    "faces": 3840
+   }
+  ],
+  "m02_hose2_5": [
+   {
+    "mesh": "build_m02_hose2_5_c27",
+    "file": "build_m02_hose2_5_c27.msh",
+    "color": 27,
+    "rgba": [
+     0.6471,
+     0.7922,
+     0.0941,
+     1.0
+    ],
+    "verts": 1872,
+    "faces": 3456
+   }
+  ],
+  "m02_hose2_6": [
+   {
+    "mesh": "build_m02_hose2_6_c27",
+    "file": "build_m02_hose2_6_c27.msh",
+    "color": 27,
+    "rgba": [
+     0.6471,
+     0.7922,
+     0.0941,
+     1.0
+    ],
+    "verts": 1861,
+    "faces": 3352
+   }
+  ],
+  "m02_hose3_1": [
+   {
+    "mesh": "build_m02_hose3_1_c27",
+    "file": "build_m02_hose3_1_c27.msh",
+    "color": 27,
+    "rgba": [
+     0.6471,
+     0.7922,
+     0.0941,
+     1.0
+    ],
+    "verts": 2067,
+    "faces": 3736
+   }
+  ],
+  "m02_hose3_2": [
+   {
+    "mesh": "build_m02_hose3_2_c27",
+    "file": "build_m02_hose3_2_c27.msh",
+    "color": 27,
+    "rgba": [
+     0.6471,
+     0.7922,
+     0.0941,
+     1.0
+    ],
+    "verts": 2080,
+    "faces": 3840
+   }
+  ],
+  "m02_hose3_3": [
+   {
+    "mesh": "build_m02_hose3_3_c27",
+    "file": "build_m02_hose3_3_c27.msh",
+    "color": 27,
+    "rgba": [
+     0.6471,
+     0.7922,
+     0.0941,
+     1.0
+    ],
+    "verts": 1874,
+    "faces": 3456
+   }
+  ],
+  "m02_hose3_4": [
+   {
+    "mesh": "build_m02_hose3_4_c27",
+    "file": "build_m02_hose3_4_c27.msh",
+    "color": 27,
+    "rgba": [
+     0.6471,
+     0.7922,
+     0.0941,
+     1.0
+    ],
+    "verts": 2080,
+    "faces": 3840
+   }
+  ],
+  "m02_hose3_5": [
+   {
+    "mesh": "build_m02_hose3_5_c27",
+    "file": "build_m02_hose3_5_c27.msh",
+    "color": 27,
+    "rgba": [
+     0.6471,
+     0.7922,
+     0.0941,
+     1.0
+    ],
+    "verts": 1874,
+    "faces": 3456
+   }
+  ],
+  "m02_hose3_6": [
+   {
+    "mesh": "build_m02_hose3_6_c27",
+    "file": "build_m02_hose3_6_c27.msh",
+    "color": 27,
+    "rgba": [
+     0.6471,
+     0.7922,
+     0.0941,
+     1.0
+    ],
+    "verts": 1858,
+    "faces": 3352
+   }
+  ],
   "m02_seed_1": [
    {
     "mesh": "build_m02_seed_1_c4",
@@ -1089,8 +1269,8 @@
      0.0941,
      1.0
     ],
-    "verts": 32243,
-    "faces": 58174
+    "verts": 8585,
+    "faces": 14814
    },
    {
     "mesh": "build_m02_trigger_c71",
@@ -4294,7 +4474,7 @@
      0.0,
      1.0
     ],
-    "verts": 494,
+    "verts": 498,
     "faces": 771
    },
    {

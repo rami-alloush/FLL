@@ -331,6 +331,20 @@ def test_m02_dozer_blade_and_sweeper_both_release_all_seeds_on_table(attachment:
         attachment=attachment,
         missions=["M02"],
     )
+    m, d = scene.model, scene.data
+    assert "m02_hoop_tendon" not in scene.mjcf_xml
+    for idx in (2, 3):
+        t_sid = mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_SITE, f"m02_hose{idx}_tip_site")
+        s_sid = mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_SITE, f"m02_seed_{idx}_socket_site")
+        assert t_sid >= 0 and s_sid >= 0
+        gap_before = float(np.linalg.norm(d.site_xpos[t_sid] - d.site_xpos[s_sid]))
+        assert gap_before < 0.003, f"{attachment}: m02_seed_{idx} hose gap before release {gap_before*1000:.2f} mm"
+    # Confirm m02_seed_1 has NO <connect> tether equality constraint
+    s1_bid = mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_BODY, "m02_seed_1")
+    for ei in range(m.neq):
+        if m.eq_type[ei] == int(mujoco.mjtEq.mjEQ_CONNECT):
+            assert m.eq_obj1id[ei] != s1_bid and m.eq_obj2id[ei] != s1_bid
+
     hal = SpikeHAL(scene)
     if attachment == "wide_plow_sweeper":
         hal.motor_turn_for_degrees("C", "counterclockwise", 25.0, speed_pct=50.0)
@@ -354,7 +368,24 @@ def test_m02_dozer_blade_and_sweeper_both_release_all_seeds_on_table(attachment:
         assert np.all(np.isfinite(pos)), f"{attachment}: m02_seed_{idx} non-finite pos {pos}"
         assert 0.0 <= pos[0] <= 2.362, f"{attachment}: m02_seed_{idx} off table X={pos[0]:.3f}"
         assert 0.0 <= pos[1] <= 1.143, f"{attachment}: m02_seed_{idx} off table Y={pos[1]:.3f}"
-        assert 0.008 <= pos[2] <= 0.040, f"{attachment}: m02_seed_{idx} bad Z={pos[2]:.4f}"
+        assert 0.008 <= pos[2] <= 0.068, f"{attachment}: m02_seed_{idx} bad Z={pos[2]:.4f}"
+    for idx in (2, 3):
+        t_sid = mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_SITE, f"m02_hose{idx}_tip_site")
+        s_sid = mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_SITE, f"m02_seed_{idx}_socket_site")
+        gap_after = float(np.linalg.norm(d.site_xpos[t_sid] - d.site_xpos[s_sid]))
+        assert gap_after < 0.003, f"{attachment}: m02_seed_{idx} hose detached after release ({gap_after*1000:.2f} mm)"
+
+
+def _m01_pin_gaps_mm(scene) -> tuple[float, float]:
+    m, d = scene.model, scene.data
+    wb = mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_SITE, "m01_west_bar_site")
+    wm = mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_SITE, "m01_west_marker_site")
+    ab = mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_SITE, "m01_apex_b_site")
+    ad = mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_SITE, "m01_apex_drone_site")
+    return (
+        float(np.linalg.norm(d.site_xpos[wb] - d.site_xpos[wm]) * 1000.0),
+        float(np.linalg.norm(d.site_xpos[ab] - d.site_xpos[ad]) * 1000.0),
+    )
 
 
 def test_m01_articulated_aframe_drone_lift_turntable_and_lidar_flip():
@@ -367,8 +398,10 @@ def test_m01_articulated_aframe_drone_lift_turntable_and_lidar_flip():
     # Push the red scan marker radially East toward the pilot turntable -> folds A-frame and lifts drone > 100 mm
     drone_bid = mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_BODY, "m01_drone")
     drone_z0 = float(d.xpos[drone_bid, 2])
-    _apply_body_force(scene, "m01_scan_marker", force_world=(2.0, 0.0, 0.0), point_local=(0.0, 0.0, 0.016), steps=350)
+    _apply_body_force(scene, "m01_scan_marker", force_world=(2.0, 0.0, 0.0), point_local=(0.0, 0.0, 0.004), steps=350)
     _step_n(scene, 400)
+    west_gap, apex_gap = _m01_pin_gaps_mm(scene)
+    assert west_gap < 0.5 and apex_gap < 0.5, f"M01 pin separation after push: west={west_gap:.3f}mm apex={apex_gap:.3f}mm"
     drone_lift_mm = (float(d.xpos[drone_bid, 2]) - drone_z0) * 1000.0
     assert drone_lift_mm > 100.0, f"Expected M01 drone lift > 100 mm, got {drone_lift_mm:.1f} mm"
     # Without LiDAR flip or Survey Area alignment, only 20/30 pts are awarded
@@ -376,8 +409,11 @@ def test_m01_articulated_aframe_drone_lift_turntable_and_lidar_flip():
     assert sc_mid.points == 20, sc_mid
 
     # Flip LiDAR map FIRST with a pure horizontal force at blade height (z=24 mm) -> holds > 120 deg
-    marker_jid = mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_JOINT, "m01_marker_slide")
     yaw_jid = mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_JOINT, "m01_chair_yaw")
+    bar_b_jid = mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_JOINT, "m01_bar_b_hinge")
+    drone_jid = mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_JOINT, "m01_drone_hinge")
+    bar_a_jid = mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_JOINT, "m01_bar_a_hinge")
+    marker_jid = mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_JOINT, "m01_marker_hinge")
     lidar_jid = mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_JOINT, "m01_lidar_joint")
     _apply_body_force(scene, "m01_lidar_map", force_world=(-0.4794, 0.8776, 0.0), point_local=(0.0, -0.038, 0.001), steps=420)
     _step_n(scene, 400)
@@ -386,12 +422,104 @@ def test_m01_articulated_aframe_drone_lift_turntable_and_lidar_flip():
     # Even with LiDAR flipped, marker outside the Survey Area awards only 20/30 pts
     assert evaluate_bioglow_score(scene).missions[0].points == 20
 
-    # Move scan marker onto the uncovered Survey Area center (1.2391, 0.2222) via chair yaw + radial slide -> 30/30 pts
-    d.qpos[m.jnt_qposadr[marker_jid]] = 0.3373
-    d.qpos[m.jnt_qposadr[yaw_jid]] = -1.0558
+    # Move scan marker onto the uncovered Survey Area center (1.2391, 0.2222) via closed-form serial linkage qpos -> 30/30 pts
+    d.qpos[m.jnt_qposadr[yaw_jid]] = -1.0545
+    d.qpos[m.jnt_qposadr[bar_b_jid]] = 1.1153
+    d.qpos[m.jnt_qposadr[drone_jid]] = -1.1153
+    d.qpos[m.jnt_qposadr[bar_a_jid]] = 2.2524
+    d.qpos[m.jnt_qposadr[marker_jid]] = 1.1370
     mujoco.mj_forward(m, d)
+    west_gap, apex_gap = _m01_pin_gaps_mm(scene)
+    assert west_gap < 0.5 and apex_gap < 0.5, f"M01 pin separation on Survey Area: west={west_gap:.3f}mm apex={apex_gap:.3f}mm"
     sc_full = evaluate_bioglow_score(scene).missions[0]
     assert sc_full.points == 30, sc_full
+
+    # Drive adb_dozer_blade into m01_scan_marker and verify pins never separate during robot contact
+    s_drive = build_scene(spawn_x_m=0.58, spawn_y_m=0.058, spawn_heading_deg=0.0, attachment="adb_dozer_blade", missions=["M01"])
+    hal = SpikeHAL(s_drive)
+    hal.start_dual_speed(45.0, 45.0)
+    for _ in range(1200):
+        hal.apply_controls(s_drive.dt)
+        mujoco.mj_step(s_drive.model, s_drive.data)
+        wg, ag = _m01_pin_gaps_mm(s_drive)
+        assert wg < 0.5 and ag < 0.5, f"M01 pin separated under robot drive: west={wg:.3f}mm apex={ag:.3f}mm"
+    hal.stop_move()
+
+
+def _seed_min_visual_z(scene, bname: str) -> float:
+    m, d = scene.model, scene.data
+    bid = mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_BODY, bname)
+    min_z = float("inf")
+    for g in range(m.ngeom):
+        if m.geom_bodyid[g] == bid and m.geom_type[g] == int(mujoco.mjtGeom.mjGEOM_MESH):
+            mid = m.geom_dataid[g]
+            v = m.mesh_vert[m.mesh_vertadr[mid] : m.mesh_vertadr[mid] + m.mesh_vertnum[mid]]
+            w = v @ d.geom_xmat[g].reshape(3, 3).T + d.geom_xpos[g]
+            min_z = min(min_z, float(w[:, 2].min()))
+    assert np.isfinite(min_z), f"No mesh vertices found for {bname}"
+    return min_z
+
+
+def test_all_six_seeds_heavy_non_flying_and_zero_floor_sinking():
+    all_seeds = ("m02_seed_1", "m02_seed_2", "m02_seed_3", "m09_seed", "m11_seed", "m12_seed")
+    scene = build_scene(missions=["M02", "M09", "M11", "M12"])
+    m, d = scene.model, scene.data
+
+    # 1. Verify realistic heavier mass & free-DOF velocity damping on ALL 6 seeds
+    for sname in all_seeds:
+        bid = mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_BODY, sname)
+        jid = mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_JOINT, f"{sname}_fj")
+        assert bid >= 0 and jid >= 0, f"Missing body/freejoint for {sname}"
+        assert float(m.body_mass[bid]) >= 0.050, f"{sname} too light: {m.body_mass[bid]:.4f} kg"
+        da = int(m.jnt_dofadr[jid])
+        assert np.all(m.dof_damping[da : da + 6] > 0.0), f"{sname} missing free-DOF damping"
+
+    # 2. Release M02 seeds naturally (leaving seeds 2 & 3 tethered) and verify zero floor sinking during fall + impact
+    latch_bid = mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_BODY, "m02_release_latch")
+    m02_bids = [mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_BODY, f"m02_seed_{i}") for i in (1, 2, 3)]
+    for step in range(2500):
+        d.xfrc_applied[latch_bid, :3] = [3.5, 2.3, 0.0] if step < 180 else [0.0, 0.0, 0.0]
+        mujoco.mj_step(m, d)
+        for i in (1, 2, 3):
+            mz = _seed_min_visual_z(scene, f"m02_seed_{i}")
+            assert mz >= -0.0015, f"m02_seed_{i} sank into floor during drop (z={mz*1000:.2f} mm)"
+    for sname in ("m02_seed_1", "m02_seed_2", "m02_seed_3"):
+        bid = mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_BODY, sname)
+        start_xy = d.xpos[bid, :2].copy()
+        max_z_limit = 0.048 if sname == "m02_seed_1" else 0.090
+        max_disp = 0.35 if sname == "m02_seed_1" else 0.14
+        for step in range(1200):
+            d.xfrc_applied[bid, :3] = [1.5, 0.3, 0.0] if step < 80 else [0.0, 0.0, 0.0]
+            mujoco.mj_step(m, d)
+            mz = _seed_min_visual_z(scene, sname)
+            assert mz >= -0.0015, f"{sname} sank into floor on impact (z={mz*1000:.2f} mm)"
+            assert float(d.xpos[bid, 2]) <= max_z_limit, f"{sname} flew too high on impact (z={d.xpos[bid,2]*1000:.1f} mm)"
+        disp = float(np.linalg.norm(d.xpos[bid, :2] - start_xy))
+        assert disp < max_disp, f"{sname} slid/flew too far ({disp:.3f} m)"
+
+    # 3. Drop & horizontally strike m09_seed, m11_seed, and m12_seed in open mat space
+    for idx, sname in enumerate(("m09_seed", "m11_seed", "m12_seed")):
+        bid = mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_BODY, sname)
+        jid = mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_JOINT, f"{sname}_fj")
+        qa = int(m.jnt_qposadr[jid])
+        da = int(m.jnt_dofadr[jid])
+        d.qpos[qa : qa + 3] = [0.40 + idx * 0.25, 0.35, 0.08]
+        d.qpos[qa + 3 : qa + 7] = [1.0, 0.0, 0.0, 0.0]
+        d.qvel[da : da + 6] = 0.0
+        mujoco.mj_forward(m, d)
+        for _ in range(1000):
+            mujoco.mj_step(m, d)
+            mz = _seed_min_visual_z(scene, sname)
+            assert mz >= -0.0015, f"{sname} sank into floor during drop (z={mz*1000:.2f} mm)"
+        start_xy = d.xpos[bid, :2].copy()
+        for step in range(1200):
+            d.xfrc_applied[bid, :3] = [1.5, 0.3, 0.0] if step < 80 else [0.0, 0.0, 0.0]
+            mujoco.mj_step(m, d)
+            mz = _seed_min_visual_z(scene, sname)
+            assert mz >= -0.0015, f"{sname} sank into floor on impact (z={mz*1000:.2f} mm)"
+            assert float(d.xpos[bid, 2]) <= 0.048, f"{sname} flew too high on impact (z={d.xpos[bid,2]*1000:.1f} mm)"
+        disp = float(np.linalg.norm(d.xpos[bid, :2] - start_xy))
+        assert disp < 0.35, f"{sname} slid/flew too far ({disp:.3f} m)"
 
 
 def test_m06_leafcutter_cam_bounce_vs_high_speed_leaf_ejection():
@@ -534,21 +662,24 @@ def test_all_missions_official_world_orientations():
 
 
 def test_all_official_bioglow_bonus_points_and_no_equipment_constraint():
-    # 1. M01 Survey Area polygon overlap bonus (step so A-frame equality constraint lifts drone)
+    # 1. M01 Survey Area polygon overlap bonus (closed-form serial A-frame pose lifts drone)
     s1 = build_scene(missions=["M01"])
     m, d = s1.model, s1.data
-    m_jid = mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_JOINT, "m01_marker_slide")
     y_jid = mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_JOINT, "m01_chair_yaw")
+    bb_jid = mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_JOINT, "m01_bar_b_hinge")
+    dr_jid = mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_JOINT, "m01_drone_hinge")
+    ba_jid = mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_JOINT, "m01_bar_a_hinge")
+    mk_jid = mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_JOINT, "m01_marker_hinge")
     l_jid = mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_JOINT, "m01_lidar_joint")
-    d.qpos[m.jnt_qposadr[m_jid]] = 0.3373
     d.qpos[m.jnt_qposadr[y_jid]] = 0.0
+    d.qpos[m.jnt_qposadr[bb_jid]] = 1.1153
+    d.qpos[m.jnt_qposadr[dr_jid]] = -1.1153
+    d.qpos[m.jnt_qposadr[ba_jid]] = 2.2524
+    d.qpos[m.jnt_qposadr[mk_jid]] = 1.1370
     d.qpos[m.jnt_qposadr[l_jid]] = np.deg2rad(130.0)
     mujoco.mj_forward(m, d)
-    _step_n(s1, 150)
     assert evaluate_bioglow_score(s1).missions[0].points == 20
-    d.qpos[m.jnt_qposadr[m_jid]] = 0.3373
-    d.qpos[m.jnt_qposadr[y_jid]] = -1.0558
-    d.qpos[m.jnt_qposadr[l_jid]] = np.deg2rad(130.0)
+    d.qpos[m.jnt_qposadr[y_jid]] = -1.0545
     mujoco.mj_forward(m, d)
     assert evaluate_bioglow_score(s1).missions[0].points == 30
 

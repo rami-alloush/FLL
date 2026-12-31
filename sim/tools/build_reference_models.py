@@ -539,20 +539,20 @@ def build_m01(
     track_off = mm_pt(4.126, 87.978, 0.0)
     for i, it in enumerate(refs, start=1):
         if i in west:
-            # m01_scan_marker sits at (-263.0, 0, 0) in m01_track_base at qpos=0
-            body, off = "m01_west_anchor", track_off + mm_pt(263.0, 0.0, 0.0)
+            # m01_scan_marker sits at (-263.048, 0, 12.0) tan axle-pin in m01_track_base at qpos=0
+            body, off = "m01_west_anchor", track_off - mm_pt(-263.048, 0.0, 12.0)
         elif i in bar_a:
-            # m01_bar_a pivot sits at (0, 0, 34.4) in m01_track_base at qpos=0
+            # m01_bar_a pivot sits at exact apex pin (0, 0, 34.4) in m01_track_base at qpos=0
             body, off = "m01_bar_a", track_off - mm_pt(0.0, 0.0, 34.4)
         elif i in drone:
-            # m01_drone sits at (0, 0, 25.0) in m01_track_base at qpos=0
-            body, off = "m01_drone", track_off - mm_pt(0.0, 0.0, 25.0)
+            # m01_drone hangs from exact apex pin (0, 0, 34.4) in m01_track_base at qpos=0
+            body, off = "m01_drone", track_off - mm_pt(0.0, 0.0, 34.4)
         elif i in bar_b:
-            # m01_bar_b East pivot sits at (+263.0, 0, 15.2) in m01_track_base at qpos=0
-            body, off = "m01_bar_b", track_off - mm_pt(263.0, 0.0, 15.2)
+            # m01_bar_b East pivot sits at (+263.300, 0, 15.2) in m01_track_base at qpos=0
+            body, off = "m01_bar_b", track_off - mm_pt(263.300, 0.0, 15.2)
         elif i in chair:
-            # m01_chair turntable top sits at (+263.0, 0, 8.0) in m01_track_base at qpos=0
-            body, off = "m01_chair", track_off - mm_pt(263.0, 0.0, 8.0)
+            # m01_chair turntable top sits at (+263.300, 0, 8.0) in m01_track_base at qpos=0
+            body, off = "m01_chair", track_off - mm_pt(263.300, 0.0, 8.0)
         elif i in turntable_base:
             body, off = "m01_east_turntable", track_off
         else:
@@ -593,20 +593,33 @@ def build_m02(lib: LDrawLibrary) -> dict[str, dict[int, tuple[np.ndarray, np.nda
     Rm = Rz(-45.5)
     R_inv = Rz(math.degrees(-0.785))  # inverse of stalk_base euler z=+0.785 rad
     seed_ranges = {
-        "m02_seed_1": (set(range(43, 53)), mm_pt(0.0, -34.5, 90.0)),
-        "m02_seed_2": (set(range(53, 60)), mm_pt(-33.5, -11.0, 117.3)),
-        "m02_seed_3": (set(range(117, 124)), mm_pt(-6.0, -50.5, 122.2)),
+        "m02_seed_1": (set(range(43, 53)), mm_pt(-4.13, -30.11, 91.74)),
+        "m02_seed_2": (set(range(53, 60)), mm_pt(-29.34, -15.37, 117.28)),
+        "m02_seed_3": (set(range(117, 124)), mm_pt(-10.51, -46.21, 122.17)),
     }
     seed_of = {i: (k, off) for k, (idx, off) in seed_ranges.items() for i in idx}
+    hose_slices = [(0, 9), (10, 19), (20, 28), (29, 38), (39, 47), (48, 56)]
+    hose_of: dict[int, tuple[str, np.ndarray]] = {}
+    for prefix, base_idx in (("m02_hose2", 60), ("m02_hose3", 124)):
+        for link_idx, (s, e) in enumerate(hose_slices, start=1):
+            anchor_mm = Rm @ ldu_to_mm(refs[base_idx + s - 1].matrix[:3, 3][None, :])[0]
+            body_name = f"{prefix}_{link_idx}"
+            for off_i in range(s, e + 1):
+                hose_of[base_idx + off_i] = (body_name, anchor_mm)
     for i, it in enumerate(refs, start=1):
         if i in seed_of:
             body, off = seed_of[i]
             M = RT(np.eye(3), -off) @ RT(Rm, np.zeros(3))
             ab.add_instance(it, M, body)
             continue
+        if i in hose_of:
+            body, anchor_mm = hose_of[i]
+            M = RT(np.eye(3), -anchor_mm) @ RT(Rm, np.zeros(3))
+            ab.add_instance(it, M, body)
+            continue
         if 1 <= i <= 11:
             body = "m02_base"
-        elif i <= 42 or 60 <= i <= 116 or i >= 124:
+        elif 12 <= i <= 42:
             body = "m02_trigger"
         else:
             body = "m02_base"  # shouldn't happen
@@ -790,7 +803,7 @@ def build_m08m09(lib: LDrawLibrary) -> dict[str, dict[int, tuple[np.ndarray, np.
         "m08_vine": mm_pt(44, -10, 88),
         "m09_platform": mm_pt(-12, -52, 62),
         "m09_camera": mm_pt(34, -32, 36),
-        "m09_seed": mm_pt(-72, -22, 116),
+        "m09_seed": mm_pt(-69.13, 26.80, 207.49),
     }
 
     def assign(i: int) -> str:
@@ -829,7 +842,7 @@ def build_m11(lib: LDrawLibrary) -> dict[str, dict[int, tuple[np.ndarray, np.nda
     ab = AssemblyBuilder(lib)
     refs = root_refs(lib, "m11.ldr")
     Rm11 = Rz(-44.5)
-    seed_off = Rm11 @ mm_pt(-13.7, -70.3, 99.7)
+    seed_off = mm_pt(-59.46, -40.95, 99.67)
     for i, it in enumerate(refs, start=1):
         if i <= 14:
             ab.add_instance(it, T3(-mm_pt(42.3, 23.8, 8.8)), "m11_cover")

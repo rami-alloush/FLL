@@ -101,7 +101,15 @@ REFERENCE_MISSION_KEYS: dict[str, tuple[str, ...]] = {
         "m01_lidar_base",
         "m01_lidar_map",
     ),
-    "M02": ("m02_base", "m02_trigger", "m02_seed_1", "m02_seed_2", "m02_seed_3"),
+    "M02": (
+        "m02_base",
+        "m02_trigger",
+        "m02_seed_1",
+        "m02_seed_2",
+        "m02_seed_3",
+        *(f"m02_hose2_{k}" for k in range(1, 7)),
+        *(f"m02_hose3_{k}" for k in range(1, 7)),
+    ),
     "M03": ("m03_base", "m03_link", "m03_rock", "m03_levers", "m03_flag"),
     "M04": (
         "m04_nest",
@@ -451,18 +459,171 @@ def _mjcf_m01_drone_survey(ctx: _RenderCtx) -> str:
 """
 
 
+def _mjcf_m01_drone_survey(ctx: _RenderCtx) -> str:
+    """Mission 01: Drone Survey (Field Setup p. 3).
+    - Exact pin-connected serial kinematic tree along South wall: Dual-Locked East turntable base
+      (1.151, 0.058), swiveling pilot chair (+263.3 mm), twin 26.4 cm folding 32L cable bars lifting
+      the level Drone from the exact apex pin (0, 0, 34.4 mm), and the red Scan Marker hinged at the
+      exact West tan axle-pin (-263.048, 0, 12.0 mm).
+    - Separate angled LiDAR map flipper at (1.052, 0.229), yaw = +29 deg, with open U-frame and rounded
+      nose capsule so a horizontal blade flips it cleanly over the printed Survey Area.
+    """
+    xw, yw = _mat_xy(0.625, 0.058)
+    xe, ye = _mat_xy(1.151, 0.058)
+    xl, yl = _mat_xy(1.052, 0.229)
+    mid_x = (xw + xe) / 2.0
+    east_x = 0.2633
+    _ = ye
+
+    h_w = ctx.has_asm("m01_west_anchor")
+    h_e = ctx.has_asm("m01_east_turntable")
+    h_ch = ctx.has_asm("m01_chair")
+    h_bb = ctx.has_asm("m01_bar_b")
+    h_ba = ctx.has_asm("m01_bar_a")
+    h_d = ctx.has_asm("m01_drone")
+    h_lb = ctx.has_asm("m01_lidar_base")
+    h_lm = ctx.has_asm("m01_lidar_map")
+
+    v_e = ctx.asm_xml("m01_east_turntable", "m01_et", pos=f"{east_x:.4f} 0 0")
+    v_ch = ctx.asm_xml("m01_chair", "m01_et_ch", pos="0 0 0", indent="        ")
+    v_bb = ctx.asm_xml("m01_bar_b", "m01_bb", pos="0 0 0", indent="          ")
+    v_d = ctx.asm_xml("m01_drone", "m01_dr", pos="0 0 0", indent="            ")
+    v_ba = ctx.asm_xml("m01_bar_a", "m01_ba", pos="0 0 0", indent="            ")
+    v_w = ctx.asm_xml("m01_west_anchor", "m01_wa", pos="0 0 0", indent="              ")
+    v_lb = ctx.asm_xml("m01_lidar_base", "m01_lb", pos="0 0 0")
+    v_lm = ctx.asm_xml("m01_lidar_map", "m01_lm", pos="0 0 0", indent="        ")
+
+    return f"""
+    <!-- Mission 01: Drone Survey (Exact Pin-Connected Serial A-Frame Linkage + Turntable + Separate LiDAR Map) -->
+    <body name="m01_track_base" pos="{mid_x:.4f} {yw:.4f} 0.0">
+      <!-- Dual-Locked East 4x4 turntable base -->
+      <geom name="m01_east_turntable" type="cylinder" pos="{east_x:.4f} 0 0.004" size="0.032 0.004" {ctx.appearance("0.45 0.47 0.50 1", h_e)}/>{v_e}
+      <!-- Rotating Pilot Chair on turntable (vertical Z yaw) -->
+      <body name="m01_chair" pos="{east_x:.4f} 0 0.0080">
+        <joint name="m01_chair_yaw" type="hinge" axis="0 0 1" range="-2.96 2.96" damping="0.04" frictionloss="0.025" solreffriction="0.004 1" solimpfriction="0.99 0.999 0.0001"/>
+        <inertial pos="0 0 0.016" mass="0.045" diaginertia="0.00004 0.00004 0.00005"/>
+        <geom name="m01_operator" type="cylinder" pos="0.004 0 0.024" size="0.022 0.022" {ctx.appearance("0.95 0.80 0.12 1", h_ch)}/>{v_ch}
+        <!-- East twin 32L cable bars hinged at exact East pin (+263.3, 0, 15.2 mm) -->
+        <body name="m01_bar_b" pos="0 0 0.0072">
+          <joint name="m01_bar_b_hinge" type="hinge" axis="0 1 0" range="0.0 1.45" damping="0.030" frictionloss="0.024" solreffriction="0.004 1" solimpfriction="0.99 0.999 0.0001"/>
+          <inertial pos="-0.13165 0 0.0096" mass="0.002" diaginertia="0.000005 0.000025 0.000025"/>
+          <site name="m01_apex_b_site" pos="-0.26330 0 0.01920" size="0.001" rgba="0 0 0 0"/>
+          <geom name="m01_bar_b_rail_s" type="box" pos="{-0.5 * east_x:.4f} -0.028 0.010" size="{0.5 * east_x:.4f} 0.003 0.003" {ctx.appearance("0.12 0.12 0.14 1", h_bb or ctx.ref_mode, ray_visible=False)} contype="0" conaffinity="0"/>
+          <geom name="m01_bar_b_rail_n" type="box" pos="{-0.5 * east_x:.4f}  0.028 0.010" size="{0.5 * east_x:.4f} 0.003 0.003" {ctx.appearance("0.12 0.12 0.14 1", h_bb or ctx.ref_mode, ray_visible=False)} contype="0" conaffinity="0"/>{v_bb}
+          <!-- Level Drone carriage hinged at exact A-frame apex pin (0, 0, 34.4 mm) -->
+          <body name="m01_drone" pos="-0.26330 0 0.01920">
+            <joint name="m01_drone_hinge" type="hinge" axis="0 1 0" range="-1.60 0.20" damping="0.004"/>
+            <inertial pos="0 0 -0.012" mass="0.007" diaginertia="0.000006 0.000006 0.000008"/>
+            <site name="m01_apex_drone_site" pos="0 0 0" size="0.001" rgba="0 0 0 0"/>
+            <geom name="m01_drone_core" type="box" pos="0 0 -0.0024" size="0.024 0.024 0.012" {ctx.appearance("0.92 0.92 0.94 1", h_d)} contype="0" conaffinity="1"/>
+            <geom name="m01_drone_skid" type="box" pos="0 0 -0.0234" size="0.008 0.008 0.010" {ctx.appearance("0.22 0.65 0.92 1", h_d)} contype="0" conaffinity="1"/>
+            <geom name="m01_rotor_1" type="cylinder" pos=" 0.018  0.018 0.0046" size="0.009 0.004" {ctx.appearance("0.12 0.12 0.14 1", h_d)} contype="0" conaffinity="1"/>
+            <geom name="m01_rotor_2" type="cylinder" pos="-0.018  0.018 0.0046" size="0.009 0.004" {ctx.appearance("0.12 0.12 0.14 1", h_d)} contype="0" conaffinity="1"/>
+            <geom name="m01_rotor_3" type="cylinder" pos=" 0.018 -0.018 0.0046" size="0.009 0.004" {ctx.appearance("0.12 0.12 0.14 1", h_d)} contype="0" conaffinity="1"/>
+            <geom name="m01_rotor_4" type="cylinder" pos="-0.018 -0.018 0.0046" size="0.009 0.004" {ctx.appearance("0.12 0.12 0.14 1", h_d)} contype="0" conaffinity="1"/>{v_d}
+          </body>
+          <!-- West twin 32L cable bars hinged at exact A-frame apex pin (0, 0, 34.4 mm) -->
+          <body name="m01_bar_a" pos="-0.26330 0 0.01920">
+            <joint name="m01_bar_a_hinge" type="hinge" axis="0 -1 0" range="0.0 2.95" damping="0.010"/>
+            <inertial pos="-0.13152 0 -0.0112" mass="0.002" diaginertia="0.000005 0.000025 0.000025"/>
+            <site name="m01_west_bar_site" pos="-0.263048 0 -0.022400" size="0.001" rgba="0 0 0 0"/>
+            <geom name="m01_bar_a_rail_s" type="box" pos="{-0.5 * east_x:.4f} -0.020 -0.010" size="{0.5 * east_x:.4f} 0.003 0.003" {ctx.appearance("0.12 0.12 0.14 1", h_ba or ctx.ref_mode, ray_visible=False)} contype="0" conaffinity="0"/>
+            <geom name="m01_bar_a_rail_n" type="box" pos="{-0.5 * east_x:.4f}  0.020 -0.010" size="{0.5 * east_x:.4f} 0.003 0.003" {ctx.appearance("0.12 0.12 0.14 1", h_ba or ctx.ref_mode, ray_visible=False)} contype="0" conaffinity="0"/>{v_ba}
+            <!-- Red Scan Marker hinged directly on West tan axle-pins (-263.048, 0, 12.0 mm): zero pin separation! -->
+            <body name="m01_scan_marker" pos="-0.263048 0 -0.022400">
+              <joint name="m01_marker_hinge" type="hinge" axis="0 1 0" range="-0.25 1.85" damping="0.008"/>
+              <inertial pos="0 0 0.003" mass="0.032" diaginertia="0.00002 0.00002 0.00003"/>
+              <site name="m01_west_marker_site" pos="0 0 0" size="0.001" rgba="0 0 0 0"/>
+              <geom name="m01_west_anchor" type="box" pos="-0.0005 0 0.0034" size="0.024 0.020 0.0134" {ctx.appearance("0.82 0.14 0.12 1", h_w)} priority="1" friction="0.12 0.005 0.001"/>{v_w}
+            </body>
+          </body>
+        </body>
+      </body>
+    </body>
+    <!-- Mission 01: Separate Angled LiDAR Map Flipper (open U-frame + rounded capsule nose) -->
+    <body name="m01_lidar_base" pos="{xl:.4f} {yl:.4f} 0.0" euler="0 0 0.50">
+      <geom name="m01_lidar_foot_l" type="box" pos="-0.042 0.041 0.010" size="0.008 0.009 0.010" {ctx.appearance("0.34 0.36 0.38 1", h_lb)}/>
+      <geom name="m01_lidar_foot_r" type="box" pos=" 0.042 0.041 0.010" size="0.008 0.009 0.010" {ctx.appearance("0.34 0.36 0.38 1", h_lb)}/>
+      <geom name="m01_lidar_back"   type="box" pos=" 0.000 0.048 0.003" size="0.040 0.004 0.003" {ctx.appearance("0.34 0.36 0.38 1", h_lb)}/>{v_lb}
+      <body name="m01_lidar_map" pos="0 0.024 0.023">
+        <joint name="m01_lidar_joint" type="hinge" pos="0 0 -0.011" axis="-1 0 0" range="0.0 2.55" damping="0.003" frictionloss="0.003" solreffriction="0.004 1" solimpfriction="0.99 0.999 0.0001"/>
+        <inertial pos="0 -0.024 -0.011" mass="0.026" diaginertia="0.000015 0.000015 0.000025"/>
+        <geom name="m01_lidar_nose"  type="capsule" pos="0 -0.038  0.001" euler="0 1.5708 0" size="0.005 0.028" {ctx.appearance("0.86 0.62 0.16 1", h_lm)} friction="0.05 0.002 0.001"/>
+        <geom name="m01_lidar_heel"  type="capsule" pos="0 -0.016 -0.008" euler="0 1.5708 0" size="0.005 0.028" {ctx.appearance("0.52 0.55 0.58 1", h_lm)} friction="0.05 0.002 0.001"/>
+        <geom name="m01_lidar_plate" type="box"     pos="0 -0.025  0.003" size="0.032 0.015 0.005" {ctx.appearance("0.18 0.72 0.32 1", h_lm)} friction="0.05 0.002 0.001"/>{v_lm}
+      </body>
+    </body>
+"""
+
+
+_M02_HOSE2_PTS_M: tuple[tuple[float, float, float], ...] = (
+    (0.03164, 0.04231, 0.15265),
+    (0.00931, 0.05504, 0.14970),
+    (-0.01285, 0.05644, 0.14345),
+    (-0.03173, 0.05141, 0.13628),
+    (-0.04922, 0.03929, 0.12744),
+    (-0.05639, 0.02165, 0.12007),
+    (-0.04389, -0.00051, 0.11728),
+)
+
+_M02_HOSE3_PTS_M: tuple[tuple[float, float, float], ...] = (
+    (0.04951, 0.01500, 0.14785),
+    (0.06197, -0.00761, 0.14577),
+    (0.06308, -0.03020, 0.14126),
+    (0.05753, -0.04955, 0.13601),
+    (0.04451, -0.06739, 0.12948),
+    (0.02604, -0.07418, 0.12412),
+    (0.00405, -0.06108, 0.12217),
+)
+
+
+def _mjcf_m02_hose_chain(
+    ctx: _RenderCtx,
+    hose_num: int,
+    pts: tuple[tuple[float, float, float], ...],
+    base_indent: str = "          ",
+) -> str:
+    """Builds a 6-link ball-jointed flexible ribbed hose anchored at the yellow top T-connector."""
+
+    def _rec(k: int, prev: tuple[float, float, float], indent: str) -> str:
+        p = pts[k]
+        p_next = pts[k + 1]
+        rel = (p[0] - prev[0], p[1] - prev[1], p[2] - prev[2])
+        seg = (p_next[0] - p[0], p_next[1] - p[1], p_next[2] - p[2])
+        mid = (0.5 * seg[0], 0.5 * seg[1], 0.5 * seg[2])
+        key = f"m02_hose{hose_num}_{k + 1}"
+        has_mesh = ctx.has_asm(key)
+        mesh_xml = ctx.asm_xml(key, f"m02_tr_h{hose_num}_{k + 1}", pos="0 0 0", indent=indent + "  ")
+        child_xml = (
+            _rec(k + 1, p, indent + "  ")
+            if k < 5
+            else f'{indent}  <site name="m02_hose{hose_num}_tip_site" pos="{seg[0]:.5f} {seg[1]:.5f} {seg[2]:.5f}" size="0.001" rgba="0 0 0 0"/>'
+        )
+        return (
+            f'{indent}<body name="{key}" pos="{rel[0]:.5f} {rel[1]:.5f} {rel[2]:.5f}">\n'
+            f'{indent}  <joint name="{key}_joint" type="ball" stiffness="0.004" damping="0.0006"/>\n'
+            f'{indent}  <inertial pos="{mid[0]:.5f} {mid[1]:.5f} {mid[2]:.5f}" mass="0.0006" diaginertia="0.0000002 0.0000002 0.0000002"/>\n'
+            f'{indent}  <geom name="{key}_seg" type="capsule" fromto="0 0 0 {seg[0]:.5f} {seg[1]:.5f} {seg[2]:.5f}" '
+            f'size="0.0032" {ctx.appearance("0.62 0.86 0.22 1", has_mesh, ray_visible=False)} contype="0" conaffinity="0"/>'
+            f"{mesh_xml}\n"
+            f"{child_xml}\n"
+            f"{indent}</body>"
+        )
+
+    return _rec(0, (0.0, 0.0, 0.0), base_indent)
+
+
 def _mjcf_m02_exploding_seeds(ctx: _RenderCtx) -> str:
     """Mission 02: Exploding Seeds (Field Setup p. 4).
     Exact wireframe: mat_x=0.636, mat_y=0.541 (87x86 mm base, rotated ~45 deg).
-    Tall lime-green stalk with 3 brown seed pods perched on flat condim=1 release shelves.
-    The horizontal pull-pin trigger avoids any gravity torque at rest and drops all 3 pods
-    cleanly on strike from either low dozer blades or elevated sweepers.
+    - Rigid lime-green stalk + 6L bright-green perch bar (`m02_base`, `m02_trigger`).
+    - Two live 6-link flexible lime-green ribbed hoses (`m02_hose2_1..6`, `m02_hose3_1..6`)
+      anchored at the top yellow T-connector and attached to `m02_seed_2` and `m02_seed_3`.
+    - `m02_seed_1` (innermost vertical seed on the stand) is completely untethered and drops free.
     """
     x, y = _mat_xy(0.636, 0.541)
     h_b = ctx.has_asm("m02_base")
     h_t = ctx.has_asm("m02_trigger")
-    # Reference builds bake each of the 3 seed pods separately; the legacy catalog
-    # reuses one "m02_seed" assembly for all three bodies.
     seed_keys = (
         ("m02_seed_1", "m02_seed_2", "m02_seed_3")
         if ctx.ref_mode
@@ -475,70 +636,72 @@ def _mjcf_m02_exploding_seeds(ctx: _RenderCtx) -> str:
     v_s1 = ctx.asm_xml(seed_keys[0], "m02_sd1", pos="0 0 0")
     v_s2 = ctx.asm_xml(seed_keys[1], "m02_sd2", pos="0 0 0")
     v_s3 = ctx.asm_xml(seed_keys[2], "m02_sd3", pos="0 0 0")
+    hoses_xml = (
+        _mjcf_m02_hose_chain(ctx, 2, _M02_HOSE2_PTS_M)
+        + "\n"
+        + _mjcf_m02_hose_chain(ctx, 3, _M02_HOSE3_PTS_M)
+    )
 
-    seed_r = 0.0145
     if ctx.ref_mode:
-        cup_r = 0.0120
         seed_positions = (
-            (x + 0.0000, y - 0.0345, 0.0900),
-            (x - 0.0335, y - 0.0110, 0.1173),
-            (x - 0.0060, y - 0.0505, 0.1222),
+            (x - 0.00413, y - 0.03011, 0.09174),
+            (x - 0.02934, y - 0.01537, 0.11728),
+            (x - 0.01051, y - 0.04621, 0.12217),
         )
-        perch_xml = """        <!-- Individual pod-aligned flat condim=1 perch shelves beneath baked LDraw seeds -->
-        <geom name="m02_shelf_1" type="box" pos="-0.0244 -0.0244 0.0175" size="0.0080 0.0080 0.002" rgba="0.90 0.78 0.18 0.0" contype="4" conaffinity="4" condim="1"/>
-        <geom name="m02_shelf_2" type="box" pos="-0.0315  0.0159 0.0448" size="0.0080 0.0080 0.002" rgba="0.90 0.78 0.18 0.0" contype="4" conaffinity="4" condim="1"/>
-        <geom name="m02_shelf_3" type="box" pos="-0.0400 -0.0315 0.0497" size="0.0080 0.0080 0.002" rgba="0.90 0.78 0.18 0.0" contype="4" conaffinity="4" condim="1"/>"""
+        perch_xml = """        <!-- Individual pod-aligned flat condim=3 perch shelves beneath baked LDraw seeds -->
+        <geom name="m02_shelf_1" type="box" pos="-0.00413 -0.03011 0.01974" size="0.0100 0.0100 0.0020" rgba="0 0 0 0" contype="4" conaffinity="4" condim="3" friction="0.30 0.005 0.001"/>
+        <geom name="m02_shelf_2" type="box" pos="-0.02934 -0.01537 0.04528" size="0.0100 0.0100 0.0020" rgba="0 0 0 0" contype="4" conaffinity="4" condim="3" friction="0.30 0.005 0.001"/>
+        <geom name="m02_shelf_3" type="box" pos="-0.01051 -0.04621 0.05017" size="0.0100 0.0100 0.0020" rgba="0 0 0 0" contype="4" conaffinity="4" condim="3" friction="0.30 0.005 0.001"/>"""
     else:
-        cup_r = 0.0110
         seed_positions = (
             (x - 0.021, y + 0.021, 0.1510),
             (x, y, 0.1510),
             (x + 0.021, y - 0.021, 0.1510),
         )
-        perch_xml = f"""        <!-- Flat condim=1 seed perch tray -->
-        <geom name="m02_perch_tray" type="box" pos="0 0 0.078" size="0.012 0.044 0.004" {ctx.appearance("0.90 0.78 0.18 1", h_t)} contype="4" conaffinity="4" condim="1"/>"""
+        perch_xml = f"""        <!-- Flat seed perch tray (fallback non-ref mode) -->
+        <geom name="m02_perch_tray" type="box" pos="0 0 0.0790" size="0.044 0.044 0.0020" {ctx.appearance("0.90 0.78 0.18 1", h_t)} contype="4" conaffinity="4" condim="3" friction="0.30 0.005 0.001"/>"""
 
     return f"""
-    <!-- Mission 02: Exploding Seeds -->
+    <!-- Mission 02: Exploding Seeds (Live Flexible Hoses on Seeds 2 & 3, Untethered Seed 1) -->
     <body name="m02_stalk_base" pos="{x:.4f} {y:.4f} 0.0" euler="0 0 0.785">
       <geom name="m02_foot" type="box" pos="0 0 0.004" size="0.028 0.028 0.004" {ctx.appearance("0.46 0.48 0.50 1", h_b)} contype="0" conaffinity="1"/>
       <geom name="m02_stem" type="box" pos="0.016 -0.016 0.036" size="0.008 0.008 0.028" {ctx.appearance("0.56 0.80 0.22 1", h_b)} contype="0" conaffinity="1"/>{v_b}
-      <!-- Elastic tendon anchor site on base -->
-      <site name="m02_tendon_base_site" pos="0.012 -0.012 0.024" size="0.002" rgba="0.62 0.86 0.22 0.0"/>
-      <!-- Welded visual stalk body (never separates from gray 5x7 base!) -->
+      <!-- Welded rigid stalk body (never separates from gray 5x7 base!) -->
       <body name="m02_trigger" pos="0 0 0.058">
-        <geom name="m02_stalk_post" type="cylinder" pos="0.016 -0.016 0.030" size="0.008 0.030" {ctx.appearance("0.56 0.80 0.22 1", h_t)} contype="0" conaffinity="1"/>
-        <!-- Decorative yellow/lime seed hoops (non-colliding visual cues) -->
-        <geom name="m02_hoop_l" type="capsule" pos="0  0.042 0.088" size="0.004 0.024" euler="0.6 0 0" {ctx.appearance("0.62 0.86 0.22 1", h_t, ray_visible=False)} contype="0" conaffinity="0"/>
-        <geom name="m02_hoop_r" type="capsule" pos="0 -0.042 0.088" size="0.004 0.024" euler="-0.6 0 0" {ctx.appearance("0.62 0.86 0.22 1", h_t, ray_visible=False)} contype="0" conaffinity="0"/>{v_t}
+        <geom name="m02_stalk_post" type="cylinder" pos="0.016 -0.016 0.030" size="0.008 0.030" {ctx.appearance("0.56 0.80 0.22 1", h_t)} contype="0" conaffinity="1"/>{v_t}
+        <!-- World-aligned mount for the two 6-link flexible lime-green ribbed hoses -->
+        <body name="m02_hose_mount" pos="0 0 -0.058" euler="0 0 -0.785">
+{hoses_xml}
+        </body>
       </body>
-      <!-- Internal invisible release latch carrying trigger collider + condim=1 seed perches -->
-      <body name="m02_release_latch" pos="0 0 0.058">
-        <joint name="m02_trigger_joint" type="slide" axis="0.9806 -0.1961 0" range="0.0 0.036" damping="0.25" frictionloss="0.05" solreffriction="0.004 1" solimpfriction="0.99 0.999 0.0001"/>
+      <!-- World-aligned release latch carrying trigger collider + seed perches -->
+      <body name="m02_release_latch" pos="0 0 0.058" euler="0 0 -0.785">
+        <joint name="m02_trigger_joint" type="slide" axis="0.8323 0.5543 0" range="0.0 0.042" damping="0.25" frictionloss="0.07" solreffriction="0.004 1" solimpfriction="0.99 0.999 0.0001"/>
         <inertial pos="0 0 0.020" mass="0.024" diaginertia="0.00002 0.00002 0.00002"/>
-        <site name="m02_tendon_arm_site" pos="-0.010 0.010 -0.018" size="0.002" rgba="0.62 0.86 0.22 0.0"/>
-        <geom name="m02_trigger_paddle" type="cylinder" pos="-0.026 0.004 -0.010" size="0.032 0.034" rgba="0.58 0.82 0.24 0.0" contype="0" conaffinity="1" friction="0.12 0.003 0.001"/>
+        <geom name="m02_trigger_paddle" type="cylinder" pos="-0.0212 -0.0155 -0.010" size="0.032 0.034" rgba="0.58 0.82 0.24 0.0" contype="0" conaffinity="1" friction="0.12 0.003 0.001"/>
 {perch_xml}
       </body>
     </body>
-    <!-- 3 Loose Physical Brown Seed Pods (body origin centered on COM to prevent implicitfast spin blowup) -->
-    <body name="m02_seed_1" pos="{seed_positions[0][0]:.4f} {seed_positions[0][1]:.4f} {seed_positions[0][2]:.4f}">
+    <!-- 3 Heavy Full-Envelope Brown Seed Pods (Seeds 2 & 3 tethered to flexible hoses; Seed 1 untethered!) -->
+    <body name="m02_seed_1" pos="{seed_positions[0][0]:.5f} {seed_positions[0][1]:.5f} {seed_positions[0][2]:.5f}">
       <freejoint name="m02_seed_1_fj"/>
-      <inertial pos="0 0 0" mass="0.012" diaginertia="0.0000012 0.0000012 0.0000012"/>
-      <geom name="m02_seed_1_geom" type="sphere" pos="0 0 0" size="{seed_r:.4f}" {ctx.appearance("0.48 0.24 0.12 1", h_s)} contype="8" conaffinity="9" friction="0.6 0.005 0.002"/>
-      <geom name="m02_seed_1_cup" type="sphere" pos="0 0 0" size="{cup_r:.4f}" rgba="0 0 0 0" contype="4" conaffinity="4" condim="1"/>{v_s1}
+      <inertial pos="0 0 0" mass="0.055" diaginertia="0.000018 0.000018 0.000008"/>
+      <geom name="m02_seed_1_geom" type="box" pos="0 0 0" size="0.0159 0.0160 0.0301" {ctx.appearance("0.48 0.24 0.12 1", h_s)} priority="1" contype="8" conaffinity="1" condim="4" friction="0.95 0.030 0.020" solref="0.004 1.15" solimp="0.98 0.995 0.0005"/>
+      <geom name="m02_seed_1_cup" type="box" pos="0 0 -0.0060" size="0.0060 0.0060 0.0060" rgba="0 0 0 0" contype="4" conaffinity="4" condim="3" friction="0.30 0.005 0.001"/>{v_s1}
     </body>
-    <body name="m02_seed_2" pos="{seed_positions[1][0]:.4f} {seed_positions[1][1]:.4f} {seed_positions[1][2]:.4f}">
+    <body name="m02_seed_2" pos="{seed_positions[1][0]:.5f} {seed_positions[1][1]:.5f} {seed_positions[1][2]:.5f}">
       <freejoint name="m02_seed_2_fj"/>
-      <inertial pos="0 0 0" mass="0.012" diaginertia="0.0000012 0.0000012 0.0000012"/>
-      <geom name="m02_seed_2_geom" type="sphere" pos="0 0 0" size="{seed_r:.4f}" {ctx.appearance("0.48 0.24 0.12 1", h_s)} contype="8" conaffinity="9" friction="0.6 0.005 0.002"/>
-      <geom name="m02_seed_2_cup" type="sphere" pos="0 0 0" size="{cup_r:.4f}" rgba="0 0 0 0" contype="4" conaffinity="4" condim="1"/>{v_s2}
+      <inertial pos="0 0 0" mass="0.055" diaginertia="0.000012 0.000012 0.000016"/>
+      <site name="m02_seed_2_socket_site" pos="-0.01455 0.01486 0.0" size="0.001" rgba="0 0 0 0"/>
+      <geom name="m02_seed_2_geom" type="box" pos="0.0018 -0.0016 0.0" euler="0 0 -0.7854" size="0.0254 0.0129 0.0129" {ctx.appearance("0.48 0.24 0.12 1", h_s)} priority="1" contype="8" conaffinity="1" condim="4" friction="0.95 0.030 0.020" solref="0.004 1.15" solimp="0.98 0.995 0.0005"/>
+      <geom name="m02_seed_2_cup" type="box" pos="0 0 -0.0060" size="0.0060 0.0060 0.0060" rgba="0 0 0 0" contype="4" conaffinity="4" condim="3" friction="0.30 0.005 0.001"/>{v_s2}
     </body>
-    <body name="m02_seed_3" pos="{seed_positions[2][0]:.4f} {seed_positions[2][1]:.4f} {seed_positions[2][2]:.4f}">
+    <body name="m02_seed_3" pos="{seed_positions[2][0]:.5f} {seed_positions[2][1]:.5f} {seed_positions[2][2]:.5f}">
       <freejoint name="m02_seed_3_fj"/>
-      <inertial pos="0 0 0" mass="0.012" diaginertia="0.0000012 0.0000012 0.0000012"/>
-      <geom name="m02_seed_3_geom" type="sphere" pos="0 0 0" size="{seed_r:.4f}" {ctx.appearance("0.48 0.24 0.12 1", h_s)} contype="8" conaffinity="9" friction="0.6 0.005 0.002"/>
-      <geom name="m02_seed_3_cup" type="sphere" pos="0 0 0" size="{cup_r:.4f}" rgba="0 0 0 0" contype="4" conaffinity="4" condim="1"/>{v_s3}
+      <inertial pos="0 0 0" mass="0.055" diaginertia="0.000012 0.000012 0.000016"/>
+      <site name="m02_seed_3_socket_site" pos="0.01456 -0.01487 0.0" size="0.001" rgba="0 0 0 0"/>
+      <geom name="m02_seed_3_geom" type="box" pos="-0.0018 0.0016 0.0" euler="0 0 -0.7854" size="0.0254 0.0129 0.0129" {ctx.appearance("0.48 0.24 0.12 1", h_s)} priority="1" contype="8" conaffinity="1" condim="4" friction="0.95 0.030 0.020" solref="0.004 1.15" solimp="0.98 0.995 0.0005"/>
+      <geom name="m02_seed_3_cup" type="box" pos="0 0 -0.0060" size="0.0060 0.0060 0.0060" rgba="0 0 0 0" contype="4" conaffinity="4" condim="3" friction="0.30 0.005 0.001"/>{v_s3}
     </body>
 """
 
@@ -911,9 +1074,9 @@ def _mjcf_m08_m09_rainforest_tree(
     parts: list[str] = [f"""
     <!-- Missions 08 & 09: Tall Rainforest Tree (Tangled + Research Platform) -->
     <body name="m08_m09_tree_base" pos="{x:.4f} {y:.4f} 0.0">
-      <geom name="m08_m09_roots" type="box" pos="0 0.004 0.005" size="0.058 0.048 0.005" {ctx.appearance("0.34 0.22 0.12 1", h_tr)}/>
+      <geom name="m08_m09_roots" type="box" pos="0 0.004 0.005" size="0.058 0.048 0.005" {ctx.appearance("0.34 0.22 0.12 1", h_tr)} contype="0" conaffinity="1"/>
       <!-- Tall brown tree trunk (~24 cm) + green canopy branches (clear of M09 camera/platform/seed) -->
-      <geom name="m08_m09_trunk" type="box" pos="0.010 0.016 0.125" size="0.016 0.018 0.118" {ctx.appearance("0.46 0.24 0.12 1", h_tr)}/>
+      <geom name="m08_m09_trunk" type="box" pos="0.010 0.016 0.125" size="0.016 0.018 0.118" {ctx.appearance("0.46 0.24 0.12 1", h_tr)} contype="0" conaffinity="1"/>
       <geom name="m08_m09_canopy_l" type="box" pos="-0.065 0.012 0.238" size="0.065 0.042 0.010" {ctx.appearance("0.16 0.66 0.24 1", h_can, ray_visible=False)} contype="0" conaffinity="0"/>
       <geom name="m08_m09_canopy_r" type="box" pos=" 0.065 0.012 0.238" size="0.065 0.042 0.010" {ctx.appearance("0.16 0.66 0.24 1", h_can, ray_visible=False)} contype="0" conaffinity="0"/>{v_tr}"""]
 
@@ -953,21 +1116,25 @@ def _mjcf_m08_m09_rainforest_tree(
         <geom name="m09_cam_arm" type="box" pos="-0.063 0.033 0.012" size="0.014 0.010 0.022" {ctx.appearance("0.86 0.16 0.14 1", h_cm)}/>
         <geom name="m09_cam_trip" type="box" pos="-0.038 0.020 -0.004" size="0.008 0.005 0.003" rgba="0.86 0.16 0.14 0.0"/>{v_cm}
       </body>
-      <!-- M09: Physical rocker latch holding the high tree seed until platform rises > 42 mm -->
-      <body name="m09_seed_latch" pos="-0.045 0.027 0.186">
-        <joint name="m09_seed_latch_joint" type="hinge" axis="0 -1 0" range="-0.05 1.55" damping="0.003" frictionloss="0.001" solreffriction="0.004 1" solimpfriction="0.99 0.999 0.0001"/>
-        <inertial pos="0.004 0 0" mass="0.010" diaginertia="0.00001 0.00001 0.00001"/>
-        <geom name="m09_latch_shelf" type="box" pos="-0.009 0.0 0.002" size="0.005 0.012 0.002" rgba="0.88 0.16 0.14 0.0"/>
-        <geom name="m09_latch_trigger" type="box" pos="0.015 0.0 -0.008" size="0.005 0.012 0.003" rgba="0.88 0.16 0.14 0.0"/>
-      </body>
-      <!-- M09: Loose Tree Seed perched on West branch latch (drops all the way to mat when released) -->
-      <body name="m09_seed" pos="-0.072 -0.022 0.116">
-        <joint name="m09_seed_joint" type="slide" axis="0 0 -1" range="0.0 0.192" damping="0.015" frictionloss="0.004"/>
-        <inertial pos="0.003 0.049 0.092" mass="0.012" diaginertia="0.000002 0.000002 0.000002"/>
-        <geom name="m09_seed_geom" type="sphere" pos="0.003 0.049 0.092" size="0.015" {ctx.appearance("0.48 0.24 0.12 1", h_sd)}/>{v_sd}
+      <!-- M09: Physical rocker latch holding the high tree seed until platform rises > 38 mm -->
+      <body name="m09_seed_latch" pos="-0.0600 0.0268 0.1860">
+        <joint name="m09_seed_latch_joint" type="hinge" axis="0 -1 0" range="-0.02 1.55" damping="0.005" frictionloss="0.018" solreffriction="0.004 1" solimpfriction="0.99 0.999 0.0001"/>
+        <inertial pos="0.005 0 0" mass="0.012" diaginertia="0.00001 0.00001 0.00001"/>
+        <geom name="m09_latch_shelf" type="box" pos="-0.00913 0.0 0.00749" size="0.0100 0.0100 0.0020" rgba="0 0 0 0" contype="4" conaffinity="4" condim="3" friction="0.35 0.005 0.001"/>
+        <geom name="m09_latch_trigger" type="box" pos="0.0310 0.0 -0.0080" size="0.0080 0.0120 0.0030" rgba="0 0 0 0"/>
       </body>""")
 
     parts.append("    </body>")
+    if include_m09:
+        h_sd = ctx.has_asm("m09_seed")
+        v_sd = ctx.asm_xml("m09_seed", "m09_sd", pos="0 0 0")
+        parts.append(f"""    <!-- M09: Heavy 3D Free Tree Seed perched on West branch latch (drops onto mat when released) -->
+    <body name="m09_seed" pos="{x - 0.06913:.5f} {y + 0.02680:.5f} 0.20749">
+      <freejoint name="m09_seed_fj"/>
+      <inertial pos="0 0 0" mass="0.055" diaginertia="0.000014 0.000014 0.000011"/>
+      <geom name="m09_seed_geom" type="box" pos="0 0 0" size="0.0179 0.0177 0.0231" {ctx.appearance("0.48 0.24 0.12 1", h_sd)} priority="1" contype="8" conaffinity="1" condim="4" friction="0.95 0.030 0.020" solref="0.004 1.15" solimp="0.98 0.995 0.0005"/>
+      <geom name="m09_seed_cup" type="box" pos="0 0 -0.0060" size="0.0060 0.0060 0.0060" rgba="0 0 0 0" contype="4" conaffinity="4" condim="3" friction="0.35 0.005 0.001"/>{v_sd}
+    </body>""")
     return "\n".join(parts)
 
 
@@ -1036,8 +1203,8 @@ def _mjcf_m11_window_to_the_past(ctx: _RenderCtx) -> str:
       <geom name="m11_mound" type="box" pos="-0.004 0.005 0.048" size="0.036 0.052 0.040" {ctx.appearance("0.44 0.24 0.14 1", h_b)} contype="0" conaffinity="1"/>
       <geom name="m11_garden_top" type="box" pos="0.0 0.005 0.092" size="0.038 0.052 0.008" {ctx.appearance("0.16 0.66 0.26 1", h_b)} contype="0" conaffinity="1"/>
       <geom name="m11_flower" type="cylinder" pos="0.0 0.0 0.116" size="0.014 0.022" {ctx.appearance("0.96 0.68 0.16 1", h_b, ray_visible=False)} contype="0" conaffinity="0"/>
-      <!-- Flat condim=1 perch supporting removable m11_seed on NW stem -->
-      <geom name="m11_seed_perch" type="box" pos="-0.0137 -0.0703 0.0855" size="0.0080 0.0080 0.0020" rgba="0 0 0 0" contype="4" conaffinity="4" condim="1"/>{v_b}
+      <!-- Flat condim=3 perch supporting removable m11_seed on NW stem -->
+      <geom name="m11_seed_perch" type="box" pos="-0.0137 -0.0703 0.08567" size="0.0100 0.0100 0.0020" rgba="0 0 0 0" contype="4" conaffinity="4" condim="3" friction="0.30 0.005 0.001"/>{v_b}
       <!-- Hinged brown Root Cover door (tips outward SE +X_local flat onto mat = 20 pts) -->
       <body name="m11_cover" pos="0.0423 0.0238 0.0088">
         <joint name="m11_cover_joint" type="hinge" axis="0 1 0" range="0.0 1.77" damping="0.005" frictionloss="0.006" solreffriction="0.004 1" solimpfriction="0.99 0.999 0.0001"/>
@@ -1046,12 +1213,12 @@ def _mjcf_m11_window_to_the_past(ctx: _RenderCtx) -> str:
         <geom name="m11_red_bar" type="box" pos="-0.0050 0.0400 0.0560" size="0.007 0.032 0.006" {ctx.appearance("0.88 0.16 0.14 1", h_c)} contype="0" conaffinity="1"/>{v_c}
       </body>
     </body>
-    <!-- Collectible M11 Seed (for M14 Seeds of Renewal) -->
-    <body name="m11_seed" pos="1.5151 0.5428 0.0997">
+    <!-- Collectible Heavy M11 Seed (for M14 Seeds of Renewal) -->
+    <body name="m11_seed" pos="1.51464 0.54245 0.09967">
       <freejoint name="m11_seed_fj"/>
-      <inertial pos="0 0 0" mass="0.010" diaginertia="0.000001 0.000001 0.000001"/>
-      <geom name="m11_seed_geom" type="sphere" pos="0 0 0" size="0.0145" {ctx.appearance("0.48 0.24 0.12 1", h_s)} contype="8" conaffinity="9" friction="0.6 0.005 0.002"/>
-      <geom name="m11_seed_cup" type="sphere" pos="0 0 0" size="0.0120" rgba="0 0 0 0" contype="4" conaffinity="4" condim="1"/>{v_s}
+      <inertial pos="0 0 0" mass="0.055" diaginertia="0.000014 0.000010 0.000014"/>
+      <geom name="m11_seed_geom" type="box" pos="0.0004 0.0004 0.0" euler="0 0 -0.7767" size="0.0094 0.0246 0.0146" {ctx.appearance("0.48 0.24 0.12 1", h_s)} priority="1" contype="8" conaffinity="1" condim="4" friction="0.95 0.030 0.020" solref="0.004 1.15" solimp="0.98 0.995 0.0005"/>
+      <geom name="m11_seed_cup" type="box" pos="0 0 -0.0060" size="0.0060 0.0060 0.0060" rgba="0 0 0 0" contype="4" conaffinity="4" condim="3" friction="0.30 0.005 0.001"/>{v_s}
     </body>
 """
 
@@ -1099,8 +1266,8 @@ def _mjcf_m12_forest_elder(ctx: _RenderCtx) -> str:
       <geom name="m12_tie_cradle" type="box" pos="0.0023 -0.0230 0.0040" size="0.040 0.012 0.0030" rgba="0 0 0 0" contype="0" conaffinity="1"/>
       <!-- Chain anchor site on South side of trunk -->
       <site name="m12_chain_tree_site" pos="0.000 -0.012 0.070" size="0.002" rgba="0.72 0.74 0.78 0.0"/>
-      <!-- Flat condim=1 perch supporting collectible M12 root seed on West curved bar -->
-      <geom name="m12_seed_perch" type="box" pos="-0.0913 -0.0152 0.0080" size="0.0080 0.0080 0.0020" rgba="0 0 0 0" contype="4" conaffinity="4" condim="1"/>{v_tr}
+      <!-- Flat condim=3 perch supporting collectible M12 root seed on West curved bar -->
+      <geom name="m12_seed_perch" type="box" pos="-0.09134 -0.01516 0.0089" size="0.0080 0.0080 0.0020" rgba="0 0 0 0" contype="4" conaffinity="4" condim="3" friction="0.30 0.005 0.001"/>{v_tr}
       <!-- Hinged brown Cane (starts flat on mat pointing North; raises South & Up onto trunk = 20 pts) -->
       <body name="m12_cane" pos="0.0078 0.0410 0.0088">
         <joint name="m12_cane_joint" type="hinge" axis="0.9945 0.1045 0" range="0.0 1.95" damping="0.006" frictionloss="0.005" solreffriction="0.004 1" solimpfriction="0.99 0.999 0.0001"/>
@@ -1119,12 +1286,12 @@ def _mjcf_m12_forest_elder(ctx: _RenderCtx) -> str:
       <geom name="m12_tie_top" type="box" pos="0 0  0.036" size="0.038 0.009 0.006" {ctx.appearance("0.88 0.16 0.14 1", h_ti)} friction="0.65 0.005 0.001"/>
       <geom name="m12_tie_bot" type="box" pos="0 0 -0.036" size="0.038 0.009 0.006" {ctx.appearance("0.88 0.16 0.14 1", h_ti)} friction="0.65 0.005 0.001"/>{v_ti}
     </body>
-    <!-- Collectible M12 Root Seed (for M14 Seeds of Renewal; sits at z=0.022 well below 88 mm ultrasonic ray) -->
-    <body name="m12_seed" pos="{xt - 0.0913:.4f} {yt - 0.0152:.4f} 0.0222">
+    <!-- Collectible Heavy M12 Root Seed (for M14 Seeds of Renewal; sits at z=0.022 well below 88 mm ultrasonic ray) -->
+    <body name="m12_seed" pos="{xt - 0.09134:.5f} {yt - 0.01516:.5f} 0.0229">
       <freejoint name="m12_seed_fj"/>
-      <inertial pos="0 0 0" mass="0.010" diaginertia="0.000001 0.000001 0.000001"/>
-      <geom name="m12_seed_geom" type="sphere" pos="0 0 0" size="0.0145" {ctx.appearance("0.48 0.24 0.12 1", h_sd)} contype="8" conaffinity="9" friction="0.6 0.005 0.002"/>
-      <geom name="m12_seed_cup" type="sphere" pos="0 0 0" size="0.0120" rgba="0 0 0 0" contype="4" conaffinity="4" condim="1"/>{v_sd}
+      <inertial pos="0 0 0" mass="0.055" diaginertia="0.000012 0.000018 0.000014"/>
+      <geom name="m12_seed_geom" type="box" pos="0 0 0" size="0.0250 0.0098 0.0228" {ctx.appearance("0.48 0.24 0.12 1", h_sd)} priority="1" contype="8" conaffinity="1" condim="4" friction="0.95 0.030 0.020" solref="0.004 1.15" solimp="0.98 0.995 0.0005"/>
+      <geom name="m12_seed_cup" type="box" pos="0 0 -0.0060" size="0.0060 0.0060 0.0060" rgba="0 0 0 0" contype="4" conaffinity="4" condim="3" friction="0.30 0.005 0.001"/>{v_sd}
     </body>
     <!-- Mission 12: Separate Gray/Red Anchor Post South of Tree (aligned North-South via Rz(90 deg)) -->
     <body name="m12_post" pos="{xp:.4f} {yp:.4f} 0.0">
@@ -1301,16 +1468,28 @@ def _build_equality_xml(mset: set[str]) -> str:
     lines: list[str] = []
     if "M01" in mset:
         lines.append(
-            '    <joint name="m01_aframe_lift" joint1="m01_bar_b_hinge" '
-            'joint2="m01_marker_slide" polycoef="0 9.1377 -46.6196 135.4986 -142.1648"/>'
-        )
-        lines.append(
             '    <joint name="m01_aframe_fold" joint1="m01_bar_a_hinge" '
-            'joint2="m01_bar_b_hinge" polycoef="0 2.0 0 0 0"/>'
+            'joint2="m01_bar_b_hinge" polycoef="0 2.0004 0.0050 0.0088 0" '
+            'solref="0.002 1" solimp="0.99 0.999 0.0001"/>'
         )
         lines.append(
             '    <joint name="m01_drone_level" joint1="m01_drone_hinge" '
-            'joint2="m01_bar_b_hinge" polycoef="0 -1.0 0 0 0"/>'
+            'joint2="m01_bar_b_hinge" polycoef="0 -1.0 0 0 0" '
+            'solref="0.002 1" solimp="0.99 0.999 0.0001"/>'
+        )
+        lines.append(
+            '    <joint name="m01_marker_level" joint1="m01_marker_hinge" '
+            'joint2="m01_bar_b_hinge" polycoef="0 1.0004 0.0050 0.0088 0" '
+            'solref="0.002 1" solimp="0.99 0.999 0.0001"/>'
+        )
+    if "M02" in mset:
+        lines.append(
+            '    <connect name="m02_hose2_attach" body1="m02_hose2_6" body2="m02_seed_2" '
+            'anchor="0.01250 -0.02216 -0.00279" solref="0.003 1.0"/>'
+        )
+        lines.append(
+            '    <connect name="m02_hose3_attach" body1="m02_hose3_6" body2="m02_seed_3" '
+            'anchor="-0.02199 0.01310 -0.00195" solref="0.003 1.0"/>'
         )
     if "M03" in mset:
         lines.append(
@@ -1336,14 +1515,6 @@ def _build_equality_xml(mset: set[str]) -> str:
 
 def _build_tendon_xml(mset: set[str]) -> str:
     lines: list[str] = []
-    if "M02" in mset:
-        lines.append(
-            '    <spatial name="m02_hoop_tendon" stiffness="0.0" damping="0.02" '
-            'width="0.0018" rgba="0.62 0.86 0.22 0.85">\n'
-            '      <site site="m02_tendon_base_site"/>\n'
-            '      <site site="m02_tendon_arm_site"/>\n'
-            '    </spatial>'
-        )
     if "M12" in mset:
         lines.append(
             '    <spatial name="m12_chain_tendon" limited="true" range="0.0 0.220" '
@@ -1612,12 +1783,12 @@ def evaluate_bioglow_score(
         return bool(enforce_no_equipment and mid in NO_EQUIPMENT_MISSIONS and _is_touching_equipment(scene, bodies))
 
     # M01: Drone Survey (No Equipment Constraint)
-    marker_q = _joint_qpos(scene, "m01_marker_slide")
+    bar_b_q = _joint_qpos(scene, "m01_bar_b_hinge")
     lidar_q = _joint_qpos(scene, "m01_lidar_joint")
     drone_pos = _body_pos(scene, "m01_drone")
     marker_pos = _body_pos(scene, "m01_scan_marker")
-    if marker_q is not None and lidar_q is not None and drone_pos is not None and marker_pos is not None:
-        drone_lift_mm = max(0.0, (float(drone_pos[2]) - 0.025) * 1000.0)
+    if bar_b_q is not None and lidar_q is not None and drone_pos is not None and marker_pos is not None:
+        drone_lift_mm = max(0.0, (float(drone_pos[2]) - 0.0344) * 1000.0)
         lidar_deg = float(np.rad2deg(lidar_q))
         survey_dist_mm = float(np.linalg.norm(marker_pos[:2] - np.array(M01_SURVEY_AREA_CENTER_XY))) * 1000.0
         marker_rect = _body_rect_world_xy(scene, "m01_scan_marker", (0.0, 0.0), (0.024, 0.020))
@@ -1639,7 +1810,7 @@ def evaluate_bioglow_score(
             spos = _body_com(scene, f"m02_seed_{idx}")
             if spos is not None:
                 horiz = float(np.linalg.norm(spos[:2] - stalk_pos[:2]))
-                if spos[2] < 0.055 or horiz > 0.072:
+                if spos[2] < 0.074 or horiz > 0.068:
                     dislodged += 1
         scores.append(MissionScore("M02", "Exploding Seeds", dislodged * 10, 30, f"{dislodged}/3 seeds dislodged"))
 
@@ -1762,13 +1933,16 @@ def evaluate_bioglow_score(
     # M09: Research Platform (No Equipment Constraint)
     plat_q = _joint_qpos(scene, "m09_platform_joint")
     cam_q = _joint_qpos(scene, "m09_camera_joint")
-    seed_q = _joint_qpos(scene, "m09_seed_joint")
-    if plat_q is not None and cam_q is not None and seed_q is not None:
+    seed_com = _body_com(scene, "m09_seed")
+    if plat_q is not None and cam_q is not None and seed_com is not None:
+        tx, ty = _mat_xy(0.576, 1.069)
+        seed_drop_mm = max(0.0, (0.2075 - float(seed_com[2])) * 1000.0)
+        seed_horiz_m = float(np.linalg.norm(seed_com[:2] - np.array([tx - 0.06913, ty + 0.02680])))
         p_ok = plat_q * 1000.0 >= 40.0
         c_ok = float(np.rad2deg(cam_q)) >= 55.0
-        s_ok = seed_q * 1000.0 >= 55.0
+        s_ok = seed_drop_mm >= 55.0 or seed_horiz_m >= 0.045
         pts = (10 if p_ok else 0) + (10 if c_ok else 0) + (10 if s_ok else 0)
-        detail = f"plat={plat_q*1000:.0f}mm, cam={np.rad2deg(cam_q):.0f}deg, seed={seed_q*1000:.0f}mm"
+        detail = f"plat={plat_q*1000:.0f}mm, cam={np.rad2deg(cam_q):.0f}deg, seed={seed_drop_mm:.0f}mm"
         if _no_eq_zero("M09", ("m09_platform", "m09_camera_trap", "m09_seed_latch")):
             pts = 0
             detail += " [NO_EQUIPMENT]"
@@ -1845,19 +2019,15 @@ def evaluate_bioglow_score(
         in_station = 0
         on_mat = 0
         seed_positions: list[np.ndarray] = []
-        for sname in ("m02_seed_1", "m02_seed_2", "m02_seed_3", "m11_seed", "m12_seed"):
+        for sname in ("m02_seed_1", "m02_seed_2", "m02_seed_3", "m09_seed", "m11_seed", "m12_seed"):
             spos = _body_com(scene, sname)
             if spos is not None:
                 seed_positions.append(spos)
-        m09_sq = _joint_qpos(scene, "m09_seed_joint")
-        m09_sp = _body_com(scene, "m09_seed")
-        if m09_sq is not None and m09_sp is not None and m09_sq * 1000.0 >= 55.0:
-            seed_positions.append(m09_sp)
         for spos in seed_positions:
             loc = (spos - st_pos) @ st_mat
             if abs(float(loc[0])) <= 0.068 and abs(float(loc[1])) <= 0.052 and 0.0 <= float(loc[2]) <= 0.085:
                 in_station += 1
-                if float(spos[2]) <= 0.028:
+                if float(spos[2]) <= 0.032:
                     on_mat += 1
         in_station = min(4, in_station)
         on_mat = min(4, on_mat)

@@ -2,14 +2,25 @@
 
 from __future__ import annotations
 
+from pathlib import Path
 import subprocess
 import sys
 
 import mujoco
+import numpy as np
 import pytest
 
 from fll_sim.cad import create_builtin_attachments
-from fll_sim.engine import CAMERA_MODES, TeleopController, TeleopInput, build_scene
+from fll_sim.engine import (
+    CAMERA_MODES,
+    InteractiveProgramRunner,
+    TeleopController,
+    TeleopInput,
+    build_scene,
+    discover_workspace_llsp3,
+    normalize_dropped_path,
+    unproject_cursor_to_table_xy,
+)
 from fll_sim.engine.teleop import (
     _LED_ARM,
     _LED_BACKWARD,
@@ -182,3 +193,133 @@ def test_cli_drive_help():
     assert "--drive-speed" in res.stdout
     assert "--camera" in res.stdout
     assert "--attachment" in res.stdout
+    assert "--llsp3" in res.stdout
+
+
+def test_cli_launch_and_shell_script_help():
+    res = subprocess.run(
+        [sys.executable, "-m", "fll_sim.cli", "launch", "--help"],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    assert "llsp3" in res.stdout
+    assert "--auto-run" in res.stdout
+
+    launcher = Path(__file__).resolve().parents[2] / "launch_sim.sh"
+    assert launcher.exists()
+    res_sh = subprocess.run([str(launcher), "--help"], capture_output=True, text=True, check=True)
+    assert "--auto-run" in res_sh.stdout
+
+
+def test_set_robot_pose_and_hal_reset_preserve_mission_state():
+    scene = build_scene(spawn_x_m=0.34, spawn_y_m=0.24, spawn_heading_deg=0.0, missions=["M02", "M07"])
+    hal = SpikeHAL(scene)
+    ctrl = TeleopController(hal)
+
+    # Displace M02 seed 1 and flip M07 mycelium trap
+    s1_qa = int(scene.model.jnt_qposadr[mujoco.mj_name2id(scene.model, mujoco.mjtObj.mjOBJ_JOINT, "m02_seed_1_fj")])
+    scene.data.qpos[s1_qa : s1_qa + 3] = [0.95, 0.42, 0.030]
+    m7_qa = int(scene.model.jnt_qposadr[mujoco.mj_name2id(scene.model, mujoco.mjtObj.mjOBJ_JOINT, "m07_mycelium_joint")])
+    scene.data.qpos[m7_qa] = 2.1
+    mujoco.mj_forward(scene.model, scene.data)
+
+    # Drive robot forward so velocities, encoders, and yaw are non-zero
+    _step(scene, hal, ctrl, TeleopInput(forward=True, right=True), 0.4)
+    assert abs(hal.motor_degree_counted("E")) > 10.0
+    s1_before = scene.data.qpos[s1_qa : s1_qa + 3].copy()
+    m7_before = float(scene.data.qpos[m7_qa])
+
+    # Reposition only robot and reset HAL for program start
+    pose = scene.set_robot_pose(1.10, 0.65, -45.0)
+    hal.reset_for_program_start()
+    assert pose[0] == pytest.approx(1.10, abs=1e-3)
+    assert pose[1] == pytest.approx(0.65, abs=1e-3)
+    assert pose[2] == pytest.approx(-45.0, abs=0.1)
+
+    # Robot subtree velocities, encoders, and gyro yaw are zeroed
+    r_jid = mujoco.mj_name2id(scene.model, mujoco.mjtObj.mjOBJ_JOINT, "robot_root")
+    r_da = int(scene.model.jnt_dofadr[r_jid])
+    assert np.allclose(scene.data.qvel[r_da : r_da + 6], 0.0)
+    assert hal.motor_degree_counted("E") == pytest.approx(0.0, abs=1e-3)
+    assert hal.motor_degree_counted("A") == pytest.approx(0.0, abs=1e-3)
+    assert hal.orientation_axis("yaw") == pytest.approx(0.0, abs=1e-3)
+
+    # Mission states remain untouched by set_robot_pose + reset_for_program_start
+    assert np.allclose(scene.data.qpos[s1_qa : s1_qa + 3], s1_before)
+    assert float(scene.data.qpos[m7_qa]) == pytest.approx(m7_before)
+
+
+def test_unproject_cursor_to_table_xy_and_drop_path_normalization():
+    scene = build_scene(missions="none")
+    mjv_scene = mujoco.MjvScene(scene.model, maxgeom=1000)
+    cam = mujoco.MjvCamera()
+    opt = mujoco.MjvOption()
+    pert = mujoco.MjvPerturb()
+
+    for mode in ("overview", "top"):
+        _apply_camera_preset(cam, mode, scene)
+        mujoco.mjv_updateScene(scene.model, scene.data, opt, pert, cam, mujoco.mjtCatBit.mjCAT_ALL, mjv_scene)
+        hit = unproject_cursor_to_table_xy(
+            mjv_scene, 720.0, 430.0, 1440, 860, plane_z=float(cam.lookat[2])
+        )
+        assert hit is not None
+        assert hit[0] == pytest.approx(float(cam.lookat[0]), abs=0.001)
+        assert hit[1] == pytest.approx(float(cam.lookat[1]), abs=0.001)
+
+    p_uri = normalize_dropped_path("file:///home/rami/Work/FLL/robot/Scrimmage%203.llsp3")
+    assert p_uri == Path("/home/rami/Work/FLL/robot/Scrimmage 3.llsp3").resolve()
+    p_plain = normalize_dropped_path("  '/home/rami/Work/FLL/robot/Mission 1.llsp3'  ")
+    assert p_plain == Path("/home/rami/Work/FLL/robot/Mission 1.llsp3").resolve()
+
+
+def test_interactive_program_runner_manual_pose_load_run_override_and_reset():
+    llsp3_files = discover_workspace_llsp3()
+    pd_path = next((p for p in llsp3_files if p.name == "PD_Straight_Line.llsp3"), None)
+    assert pd_path is not None, f"PD_Straight_Line.llsp3 not found in {llsp3_files}"
+
+    scene = build_scene(missions=["M02"])
+    hal = SpikeHAL(scene)
+    ctrl = TeleopController(hal)
+    runner = InteractiveProgramRunner(scene, hal, ctrl)
+
+    # 1. Manual positioning helpers
+    p_left = runner.snap_to_launch_area("left")
+    assert p_left[:2] == pytest.approx((0.34, 0.24), abs=1e-3)
+    p_aim = runner.aim_robot_toward(0.34, 0.80)
+    assert p_aim[2] == pytest.approx(-90.0, abs=0.5)
+    p_nudge = runner.nudge_heading(15.0)
+    assert p_nudge[2] == pytest.approx(-75.0, abs=0.5)
+
+    # Place robot in open space facing East (+X) and save manual launch pose
+    start_pose = runner.set_manual_pose(0.60, 0.30, 0.0, mark_as_start=True)
+    runner.load_file(pd_path, auto_start=False)
+    assert runner.running_code is False
+    assert runner.program_label == "PD_Straight_Line.llsp3"
+    assert runner.start_program(reload_from_disk=True) is True
+    assert runner.running_code is True
+
+    # Run briefly and verify robot moves forward (+X) from manual start pose
+    for _ in range(35):
+        runner.step(0.02, TeleopInput())
+    rx, ry, _ = scene.robot_pose()
+    assert rx > start_pose[0] + 0.04, f"Expected robot to drive +X from manual pose, got x={rx:.3f}"
+    assert abs(ry - start_pose[1]) < 0.05
+
+    # Manual key override immediately stops executing code
+    runner.step(0.02, TeleopInput(backward=True))
+    assert runner.running_code is False
+    assert "MANUAL OVERRIDE" in runner.status_text
+
+    # Return robot to saved manual start (B) preserves displaced mission state
+    s1_qa = int(scene.model.jnt_qposadr[mujoco.mj_name2id(scene.model, mujoco.mjtObj.mjOBJ_JOINT, "m02_seed_1_fj")])
+    scene.data.qpos[s1_qa : s1_qa + 3] = [1.05, 0.45, 0.030]
+    mujoco.mj_forward(scene.model, scene.data)
+    ret_pose = runner.return_robot_to_start_pose()
+    assert ret_pose[:2] == pytest.approx(start_pose[:2], abs=1e-3)
+    assert np.allclose(scene.data.qpos[s1_qa : s1_qa + 3], [1.05, 0.45, 0.030])
+
+    # Reset field (R) restores missions while keeping saved manual start pose
+    runner.reset_field_to_start_pose()
+    assert scene.robot_pose()[:2] == pytest.approx(start_pose[:2], abs=1e-3)
+    assert scene.data.qpos[s1_qa + 2] > 0.080

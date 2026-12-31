@@ -256,6 +256,26 @@ class SpikeHAL:
         signed_raw = -raw if ms.invert_cw else raw
         return signed_raw - ms.zero_offset_deg
 
+    def reset_for_program_start(self) -> None:
+        """Resets motor states, encoders, controls, and IMU yaw at the robot's current pose."""
+        for port, ms in self.motors.items():
+            ms.mode = "idle"
+            ms.target_vel_dps = 0.0
+            ms.cmd_vel_dps = 0.0
+            ms.target_joint_deg = None
+            ms.hold_joint_deg = None
+            ms.backlash_offset_deg = 0.0
+            ms.stall_timer_s = 0.0
+            ms.is_stalled = False
+            ms.last_torque_nm = 0.0
+            ms.last_available_torque_nm = 0.0
+            ms.virtual_deg = 0.0
+            ms.virtual_vel_dps = 0.0
+            self.motor_set_degree_counted(port, 0.0)
+        if self.scene.model.nu > 0:
+            self.scene.data.ctrl[:] = 0.0
+        self.reset_yaw()
+
     def motor_is_stalled(self, port: str) -> bool:
         """Returns True when the motor has been commanded >30 deg/s for >0.15 s while actual velocity <8 deg/s."""
         ports = self._ports_list(port)

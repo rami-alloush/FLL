@@ -19,12 +19,23 @@ from .scene import (
     RobotProfile,
     build_scene,
 )
-from .teleop import CAMERA_MODES, CameraMode, TeleopController, TeleopInput, run_interactive_drive
+from .teleop import (
+    CAMERA_MODES,
+    CameraMode,
+    InteractiveProgramRunner,
+    TeleopController,
+    TeleopInput,
+    discover_workspace_llsp3,
+    normalize_dropped_path,
+    run_interactive_drive,
+    unproject_cursor_to_table_xy,
+)
 
 __all__ = [
     "CAMERA_MODES",
     "CameraMode",
     "FLLScene",
+    "InteractiveProgramRunner",
     "LaunchResult",
     "LaunchSpec",
     "MAT_LENGTH_M",
@@ -41,7 +52,10 @@ __all__ = [
     "TeleopInput",
     "build_scene",
     "capture_mission_state",
+    "discover_workspace_llsp3",
+    "normalize_dropped_path",
     "precision_token_points",
     "restore_mission_state",
     "run_interactive_drive",
+    "unproject_cursor_to_table_xy",
 ]

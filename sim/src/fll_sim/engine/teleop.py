@@ -3,15 +3,21 @@
 from __future__ import annotations
 
 import math
+import shutil
 import signal
+import subprocess
 import time
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Literal
+from urllib.parse import unquote, urlparse
 
 import mujoco
 import numpy as np
 
 from fll_sim.engine.scene import FLLScene
+from fll_sim.llsp3.parser import LLSP3Program, load_llsp3
+from fll_sim.llsp3.runtime import WordBlocksRuntime
 from fll_sim.missions.bioglow import ScoreReport, evaluate_bioglow_score
 from fll_sim.spike_hal.hal import SpikeHAL
 
@@ -236,6 +242,440 @@ def _update_tracking_camera(cam: mujoco.MjvCamera, mode: CameraMode, scene: FLLS
         cam.azimuth += diff * (1.0 - math.exp(-min(0.1, max(0.001, dt_wall)) * 6.0))
 
 
+def unproject_cursor_to_table_xy(
+    mjv_scene: mujoco.MjvScene,
+    xpos: float,
+    ypos: float,
+    win_w: int,
+    win_h: int,
+    plane_z: float = 0.0,
+) -> tuple[float, float] | None:
+    """Intersects the screen cursor ray (using MuJoCo's active MjvGLCamera) with z=plane_z."""
+    c0 = mjv_scene.camera[0]
+    c1 = mjv_scene.camera[1]
+    eye = 0.5 * (np.asarray(c0.pos, dtype=np.float64) + np.asarray(c1.pos, dtype=np.float64))
+    fwd = np.asarray(c0.forward, dtype=np.float64)
+    up = np.asarray(c0.up, dtype=np.float64)
+    right = np.cross(fwd, up)
+    r_norm = float(np.linalg.norm(right))
+    if r_norm < 1e-9:
+        return None
+    right /= r_norm
+
+    w = max(1, int(win_w))
+    h = max(1, int(win_h))
+    ndc_x = 2.0 * (float(xpos) / w) - 1.0
+    ndc_y = 1.0 - 2.0 * (float(ypos) / h)
+    half_h = 0.5 * float(c0.frustum_top - c0.frustum_bottom)
+    half_w = half_h * (w / h)
+    center = 0.5 * float(c0.frustum_center + c1.frustum_center)
+
+    if int(c0.orthographic):
+        ray_origin = eye + right * (ndc_x * half_w + center) + up * (ndc_y * half_h)
+        ray_dir = fwd
+    else:
+        ray_origin = eye
+        ray_dir = (
+            fwd * float(c0.frustum_near)
+            + right * (ndc_x * half_w + center)
+            + up * (ndc_y * half_h)
+        )
+
+    if abs(float(ray_dir[2])) < 1e-7:
+        return None
+    t = (float(plane_z) - float(ray_origin[2])) / float(ray_dir[2])
+    if t <= 0.0:
+        return None
+    return (
+        float(ray_origin[0] + t * ray_dir[0]),
+        float(ray_origin[1] + t * ray_dir[1]),
+    )
+
+
+def normalize_dropped_path(raw: str) -> Path:
+    """Converts a dropped filesystem path or file:// URI into a local Path."""
+    text = str(raw).strip()
+    if len(text) >= 2 and text[0] == text[-1] and text[0] in ("'", '"'):
+        text = text[1:-1]
+    if text.lower().startswith("file://"):
+        parsed = urlparse(text)
+        text = unquote(parsed.path)
+    return Path(text).expanduser().resolve()
+
+
+def discover_workspace_llsp3(extra_dirs: list[Path] | None = None) -> list[Path]:
+    """Finds all *.llsp3 programs in standard workspace robot folders."""
+    candidates: list[Path] = [
+        Path.cwd() / "robot",
+        Path.cwd().parent / "robot",
+        Path.cwd(),
+    ]
+    repo_root = Path(__file__).resolve().parents[4]
+    candidates.append(repo_root / "robot")
+    if extra_dirs:
+        candidates.extend(extra_dirs)
+
+    found: dict[Path, Path] = {}
+    for folder in candidates:
+        if not folder.is_dir():
+            continue
+        for p in sorted(folder.glob("*.llsp3")):
+            if p.is_file():
+                rp = p.resolve()
+                found.setdefault(rp, rp)
+    return sorted(found.values(), key=lambda p: (p.name.lower(), str(p)))
+
+
+def _open_llsp3_file_dialog(initial_dir: Path | None = None) -> Path | None:
+    """Opens a native .llsp3 file chooser (zenity on Linux, Tkinter fallback)."""
+    start_dir = str(initial_dir) if initial_dir and initial_dir.is_dir() else str(Path.cwd())
+    if shutil.which("zenity"):
+        cmd = [
+            "zenity",
+            "--file-selection",
+            "--title=Load SPIKE Prime .llsp3 Program",
+            f"--filename={start_dir}/",
+            "--file-filter=SPIKE Prime Word Blocks (*.llsp3) | *.llsp3",
+            "--file-filter=All files | *",
+        ]
+        res = subprocess.run(cmd, capture_output=True, text=True)
+        if res.returncode == 0 and res.stdout.strip():
+            return normalize_dropped_path(res.stdout.strip().splitlines()[0])
+        return None
+    try:
+        import tkinter as tk
+        from tkinter import filedialog
+
+        root = tk.Tk()
+        root.withdraw()
+        try:
+            chosen = filedialog.askopenfilename(
+                title="Load SPIKE Prime .llsp3 Program",
+                initialdir=start_dir,
+                filetypes=[("SPIKE Prime Word Blocks", "*.llsp3"), ("All files", "*.*")],
+            )
+        finally:
+            root.destroy()
+        return normalize_dropped_path(chosen) if chosen else None
+    except Exception:
+        return None
+
+
+def _has_manual_input(inp: TeleopInput) -> bool:
+    return any((
+        inp.forward,
+        inp.backward,
+        inp.left,
+        inp.right,
+        inp.port_c_up,
+        inp.port_c_down,
+        inp.port_d_up,
+        inp.port_d_down,
+    ))
+
+
+class InteractiveProgramRunner:
+    """Coordinates manual robot placement, .llsp3 loading/drag-and-drop, and live Word Blocks execution."""
+
+    def __init__(
+        self,
+        scene: FLLScene,
+        hal: SpikeHAL,
+        controller: TeleopController,
+        *,
+        extra_search_dirs: list[Path] | None = None,
+    ) -> None:
+        self.scene = scene
+        self.hal = hal
+        self.controller = controller
+        self._extra_search_dirs = list(extra_search_dirs or [])
+
+        self.program: LLSP3Program | None = None
+        self.program_path: Path | None = None
+        self.runtime: WordBlocksRuntime | None = None
+        self.running_code: bool = False
+        self.entry_points: list[str | None] = [None]
+        self.entry_idx: int = 0
+        self.saved_start_pose: tuple[float, float, float] = scene.robot_pose()
+        self.discovered_files: list[Path] = discover_workspace_llsp3(self._extra_search_dirs)
+        self.status_text: str = "NO FILE (Drop .llsp3 or press F / N)"
+        self._vm_accum_s: float = 0.0
+        self._sim_accum_s: float = 0.0
+        self._last_trail_t: float = -1.0
+        self._run_start_sim_t: float = 0.0
+
+    @property
+    def current_procedure(self) -> str | None:
+        if not self.entry_points:
+            return None
+        return self.entry_points[self.entry_idx % len(self.entry_points)]
+
+    @property
+    def current_entry_label(self) -> str:
+        proc = self.current_procedure
+        return "whenProgramStarts" if proc is None else proc
+
+    @property
+    def program_label(self) -> str:
+        if self.program is None:
+            return "None"
+        return self.program_path.name if self.program_path else self.program.name
+
+    def load_file(
+        self,
+        path: str | Path,
+        *,
+        auto_start: bool = False,
+        procedure_name: str | None = None,
+    ) -> LLSP3Program:
+        p = normalize_dropped_path(str(path))
+        if not p.exists():
+            raise FileNotFoundError(f"SPIKE program not found: {p}")
+        prog = load_llsp3(p)
+        if self.running_code:
+            self.stop_program("Loaded new program")
+
+        self.program = prog
+        self.program_path = p
+        self.entry_points = [None, *sorted(prog.procedures.keys())]
+        self.entry_idx = 0
+        if procedure_name is not None:
+            for idx, ep in enumerate(self.entry_points):
+                if ep is not None and (ep == procedure_name or ep.lower().startswith(procedure_name.lower())):
+                    self.entry_idx = idx
+                    break
+        if p not in self.discovered_files:
+            self.discovered_files.append(p)
+            self.discovered_files.sort(key=lambda item: (item.name.lower(), str(item)))
+
+        self.status_text = f"READY: {p.name}"
+        if auto_start:
+            self.start_program(reload_from_disk=False)
+        return prog
+
+    def cycle_discovered_file(self) -> LLSP3Program | None:
+        self.discovered_files = discover_workspace_llsp3(self._extra_search_dirs)
+        if not self.discovered_files:
+            self.status_text = "No .llsp3 files found in robot/"
+            return None
+        next_idx = 0
+        if self.program_path is not None and self.program_path in self.discovered_files:
+            next_idx = (self.discovered_files.index(self.program_path) + 1) % len(self.discovered_files)
+        return self.load_file(self.discovered_files[next_idx], auto_start=False)
+
+    def cycle_entry_point(self) -> str:
+        if len(self.entry_points) > 1:
+            self.entry_idx = (self.entry_idx + 1) % len(self.entry_points)
+            if self.program is not None and not self.running_code:
+                self.status_text = f"READY: {self.program_label} [{self.current_entry_label}]"
+        return self.current_entry_label
+
+    def set_manual_pose(
+        self,
+        x_m: float,
+        y_m: float,
+        heading_deg: float,
+        *,
+        mark_as_start: bool = True,
+    ) -> tuple[float, float, float]:
+        if self.running_code:
+            self.stop_program("Manual reposition")
+        pose = self.scene.set_robot_pose(x_m, y_m, heading_deg)
+        self.hal.reset_for_program_start()
+        self.controller.configure_hal()
+        self._sim_accum_s = 0.0
+        self._vm_accum_s = 0.0
+        if mark_as_start:
+            self.saved_start_pose = pose
+        return pose
+
+    def aim_robot_toward(
+        self,
+        target_x: float,
+        target_y: float,
+        *,
+        mark_as_start: bool = True,
+    ) -> tuple[float, float, float]:
+        rx, ry, _ = self.scene.robot_pose()
+        dx = float(target_x) - rx
+        dy = float(target_y) - ry
+        if math.hypot(dx, dy) < 0.015:
+            return self.scene.robot_pose()
+        heading_cw_deg = float(-np.rad2deg(np.arctan2(dy, dx)))
+        return self.set_manual_pose(rx, ry, heading_cw_deg, mark_as_start=mark_as_start)
+
+    def nudge_heading(self, delta_deg: float) -> tuple[float, float, float]:
+        rx, ry, h = self.scene.robot_pose()
+        wrapped = ((h + float(delta_deg) + 180.0) % 360.0) - 180.0
+        return self.set_manual_pose(rx, ry, wrapped, mark_as_start=True)
+
+    def snap_to_launch_area(self, side: Literal["left", "right"]) -> tuple[float, float, float]:
+        if side == "left":
+            pose = self.set_manual_pose(0.34, 0.24, 0.0, mark_as_start=True)
+            self.status_text = "Snapped to Left Launch Area"
+            return pose
+        pose = self.set_manual_pose(2.02, 0.24, 180.0, mark_as_start=True)
+        self.status_text = "Snapped to Right Launch Area"
+        return pose
+
+    def mark_current_pose_as_start(self) -> tuple[float, float, float]:
+        self.saved_start_pose = self.scene.robot_pose()
+        x, y, h = self.saved_start_pose
+        self.status_text = f"Saved start ({x:.2f}, {y:.2f}, {h:+.0f} deg)"
+        return self.saved_start_pose
+
+    def return_robot_to_start_pose(self) -> tuple[float, float, float]:
+        pose = self.set_manual_pose(*self.saved_start_pose, mark_as_start=False)
+        self.status_text = "Returned robot to saved start (missions kept)"
+        return pose
+
+    def reset_field_to_start_pose(self) -> None:
+        if self.running_code:
+            self.stop_program("Field reset")
+        sx, sy, sh = self.saved_start_pose
+        self.scene.reset(x_m=sx, y_m=sy, heading_deg=sh)
+        self.hal = SpikeHAL(self.scene)
+        self.controller.rebind(self.hal)
+        self._vm_accum_s = 0.0
+        self._sim_accum_s = 0.0
+        self._last_trail_t = self.scene.sim_time
+        self.status_text = (
+            f"READY: {self.program_label}" if self.program is not None else "Field reset to saved start"
+        )
+
+    def start_program(self, *, reload_from_disk: bool = True) -> bool:
+        if self.program is None:
+            self.status_text = "NO FILE (Drop .llsp3 or press F / N)"
+            return False
+
+        if reload_from_disk and self.program_path is not None and self.program_path.exists():
+            prev_proc = self.current_procedure
+            prog = load_llsp3(self.program_path)
+            self.program = prog
+            self.entry_points = [None, *sorted(prog.procedures.keys())]
+            if prev_proc in self.entry_points:
+                self.entry_idx = self.entry_points.index(prev_proc)
+            else:
+                self.entry_idx = 0
+
+        self.saved_start_pose = self.scene.robot_pose()
+        self.scene.set_robot_pose(*self.saved_start_pose, clear_trajectory=True)
+        self.hal.reset_for_program_start()
+        self.scene.record_pose()
+
+        self.runtime = WordBlocksRuntime(
+            program=self.program,
+            scene=self.scene,
+            hal=self.hal,
+            max_sim_time_s=self.scene.sim_time + 150.0,
+        )
+        self.runtime.start(procedure_name=self.current_procedure)
+        self.running_code = True
+        self._vm_accum_s = 0.0
+        self._sim_accum_s = 0.0
+        self._run_start_sim_t = self.scene.sim_time
+        self.status_text = f"RUNNING: {self.program_label}"
+        return True
+
+    def stop_program(self, reason: str = "Stopped") -> None:
+        self.running_code = False
+        self.runtime = None
+        self._vm_accum_s = 0.0
+        self.controller.stop_all()
+        if self.program is not None:
+            self.status_text = f"{reason}: {self.program_label}"
+        else:
+            self.status_text = reason
+
+    def toggle_program(self) -> bool:
+        if self.running_code:
+            self.stop_program("STOPPED")
+            return False
+        return self.start_program(reload_from_disk=True)
+
+    def step(self, dt_sim_budget_s: float, inp: TeleopInput) -> bool:
+        """Advances either the live .llsp3 runtime or manual teleop controls; returns True when code finishes."""
+        budget = max(0.0, float(dt_sim_budget_s))
+        if self.running_code and self.runtime is not None:
+            if _has_manual_input(inp):
+                self.stop_program("MANUAL OVERRIDE")
+            else:
+                self._vm_accum_s += budget
+                tick_s = self.runtime.vm_tick_s
+                ticks = 0
+                max_ticks = max(1, int(round(max(0.05, budget) / tick_s)) + 2)
+                while self._vm_accum_s >= tick_s and ticks < max_ticks:
+                    alive = self.runtime.step_vm_tick()
+                    self._vm_accum_s -= tick_s
+                    ticks += 1
+                    if not alive or self.scene.sim_time >= self.runtime.max_sim_time_s:
+                        elapsed = self.scene.sim_time - self._run_start_sim_t
+                        self.stop_program(f"COMPLETED ({elapsed:.2f}s)")
+                        return True
+                return False
+
+        self.controller.apply(inp)
+        self._sim_accum_s += budget
+        dt = self.scene.dt
+        steps = 0
+        max_steps = max(1, int(round(max(0.05, budget) / dt)) + 2)
+        while self._sim_accum_s >= dt and steps < max_steps:
+            self.hal.apply_controls(dt)
+            mujoco.mj_step(self.scene.model, self.scene.data)
+            self._sim_accum_s -= dt
+            steps += 1
+            if self.scene.sim_time - self._last_trail_t >= 0.025:
+                self._last_trail_t = self.scene.sim_time
+                self.scene.record_pose()
+        return False
+
+
+def _append_start_pose_geoms(
+    mjv_scene: mujoco.MjvScene,
+    start_pose: tuple[float, float, float],
+) -> None:
+    """Renders a translucent green launch marker and heading arrow at the saved start pose."""
+    if mjv_scene.ngeom + 2 > mjv_scene.maxgeom:
+        return
+    sx, sy, sh = start_pose
+    yaw_ccw = -math.radians(sh)
+    cz, sz = math.cos(yaw_ccw), math.sin(yaw_ccw)
+    ident = np.eye(3, dtype=np.float64).ravel()
+
+    # Flat circular pad at saved start XY
+    mujoco.mjv_initGeom(
+        mjv_scene.geoms[mjv_scene.ngeom],
+        mujoco.mjtGeom.mjGEOM_CYLINDER,
+        np.array([0.048, 0.0012, 0.0], dtype=np.float64),
+        np.array([sx, sy, 0.0018], dtype=np.float64),
+        ident,
+        np.array([0.10, 0.90, 0.45, 0.28], dtype=np.float32),
+    )
+    mjv_scene.ngeom += 1
+
+    # Forward nose pointer showing CW heading direction
+    tip_x = sx + 0.115 * cz
+    tip_y = sy + 0.115 * sz
+    p0 = np.array([sx, sy, 0.003], dtype=np.float64)
+    p1 = np.array([tip_x, tip_y, 0.003], dtype=np.float64)
+    mujoco.mjv_initGeom(
+        mjv_scene.geoms[mjv_scene.ngeom],
+        mujoco.mjtGeom.mjGEOM_ARROW,
+        np.array([0.007, 0.014, 0.0], dtype=np.float64),
+        p0,
+        ident,
+        np.array([0.10, 0.96, 0.45, 0.85], dtype=np.float32),
+    )
+    mujoco.mjv_connector(
+        mjv_scene.geoms[mjv_scene.ngeom],
+        mujoco.mjtGeom.mjGEOM_ARROW,
+        0.006,
+        p0,
+        p1,
+    )
+    mjv_scene.ngeom += 1
+
+
 def _append_trail_geoms(
     mjv_scene: mujoco.MjvScene,
     trajectory: list[tuple[float, float, float, float]],
@@ -271,30 +711,36 @@ def _build_controls_overlay() -> tuple[str, str]:
     left = "\n".join([
         "W / S or Up / Down",
         "A / D or Left / Right",
-        "Q / E (or U / J)",
-        "Z / C (or O / L)",
+        "Q / E  |  Z / C",
         "Shift (hold)",
         "- / = (or [ / ])",
-        "Space",
-        "V",
-        "G",
-        "T / H / P",
-        "R or Backspace",
+        "Drag & Drop .llsp3",
+        "Enter",
+        "F  |  N  |  Tab",
+        "Ctrl + Left Drag",
+        "Ctrl + Right Drag",
+        "Ctrl + Scroll / , .",
+        "1 / 2  |  M  |  B",
+        "Space  |  R",
+        "V  |  G  |  T / H / P",
         "Mouse Drag / Scroll",
         "Esc",
     ])
     right = "\n".join([
         "Drive Forward / Reverse",
         "Steer Left / Right",
-        "Port C Attachment Up / Down",
-        "Port D Attachment Up / Down",
+        "Port C / Port D Motors",
         "Precision Slow Mode (40%)",
         "Drive Speed - / + 10%",
-        "Pause / Resume Physics",
-        "Cycle Camera View",
-        "Toggle Collision Hulls",
-        "Trail / HUD / Print Score",
-        "Reset Robot & Missions",
+        "Load & Run (Shift=Load Only)",
+        "Start / Stop SPIKE Code",
+        "Browse / Next File / Entry",
+        "Move Robot on Mat (X, Y)",
+        "Aim Robot Heading",
+        "Rotate Heading +/-5 deg (1 deg)",
+        "Left/Right Launch | Mark | Return",
+        "Pause | Reset Field & Missions",
+        "Camera | Colliders | Trail/HUD/Score",
         "Orbit / Pan / Zoom",
         "Quit",
     ])
@@ -308,6 +754,7 @@ def _build_telemetry_overlay(
     cam_mode: CameraMode,
     paused: bool,
     precision: bool,
+    runner: InteractiveProgramRunner | None = None,
 ) -> tuple[str, str]:
     pose = snap["pose"]
     c_m = snap["motors"]["C"]
@@ -323,8 +770,16 @@ def _build_telemetry_overlay(
     scored_ids = [m.mission_id for m in score.missions if m.points > 0]
     scored_str = f"{score.total_points} pts" + (f" ({', '.join(scored_ids)})" if scored_ids else "")
 
-    mode_str = "PAUSED" if paused else ("PRECISION" if precision else "ACTIVE")
-    left = "\n".join([
+    if runner is not None and runner.running_code:
+        mode_str = "RUNNING CODE"
+    elif paused:
+        mode_str = "PAUSED"
+    elif precision:
+        mode_str = "PRECISION"
+    else:
+        mode_str = "ACTIVE"
+
+    left_lines = [
         "Status",
         "Time",
         "Pose (X, Y, Hdg)",
@@ -334,8 +789,8 @@ def _build_telemetry_overlay(
         "Ultrasonic",
         "Color",
         "BIOGLOW Score",
-    ])
-    right = "\n".join([
+    ]
+    right_lines = [
         f"{mode_str}  |  Cam: {cam_mode.upper()}",
         f"{snap['sim_time_s']:6.2f} s",
         f"({pose['x_m']:.2f} m, {pose['y_m']:.2f} m, {pose['heading_deg']:+6.1f} deg)",
@@ -345,8 +800,15 @@ def _build_telemetry_overlay(
         f"{snap['distance_mm']:6.0f} mm",
         color_str,
         scored_str,
-    ])
-    return (left, right)
+    ]
+    if runner is not None:
+        sx, sy, sh = runner.saved_start_pose
+        left_lines.extend(["SPIKE Program", "Entry / Start"])
+        right_lines.extend([
+            runner.status_text,
+            f"{runner.current_entry_label}  |  Start ({sx:.2f}, {sy:.2f}, {sh:+.0f} deg)",
+        ])
+    return ("\n".join(left_lines), "\n".join(right_lines))
 
 
 def run_interactive_drive(
@@ -365,8 +827,11 @@ def run_interactive_drive(
     show_trail: bool = True,
     show_hud: bool = True,
     window_title: str = "FLL BIOGLOW — Interactive Robot Drive",
+    llsp3_path: str | Path | None = None,
+    procedure_name: str | None = None,
+    auto_run: bool = False,
 ) -> ScoreReport:
-    """Opens a dedicated GLFW 3D MuJoCo window for real-time keyboard driving."""
+    """Opens a dedicated GLFW 3D MuJoCo window for manual robot positioning, teleop driving, and .llsp3 drag-and-drop."""
     import glfw
 
     if not glfw.init():
@@ -377,6 +842,15 @@ def run_interactive_drive(
         drive_speed_pct=drive_speed_pct,
         arm_speed_pct=arm_speed_pct,
     )
+    runner = InteractiveProgramRunner(scene=scene, hal=hal, controller=controller)
+    if llsp3_path is not None:
+        try:
+            runner.load_file(llsp3_path, auto_start=auto_run, procedure_name=procedure_name)
+            print(f"[Loaded] {runner.program_label} [{runner.current_entry_label}]")
+        except Exception as exc:
+            runner.status_text = f"LOAD ERROR: {exc}"
+            print(f"[Error] Could not load {llsp3_path}: {exc}")
+
     speed_scale = max(0.1, float(sim_speed))
     cam_idx = CAMERA_MODES.index(camera_mode) if camera_mode in CAMERA_MODES else 0
     paused = False
@@ -386,6 +860,7 @@ def run_interactive_drive(
     stop_requested = False
     reset_requested = False
     print_score_requested = False
+    browse_requested = False
 
     # Snapshot original geom RGBA values so toggling G restores exact rendering state
     orig_geom_rgba = scene.model.geom_rgba.copy()
@@ -436,18 +911,37 @@ def run_interactive_drive(
         raise
     _apply_camera_preset(cam, CAMERA_MODES[cam_idx], scene)
 
-    # Mouse camera interaction state
+    # Mouse camera & manual robot placement state
     mouse_left = False
     mouse_right = False
     mouse_middle = False
+    dragging_robot = False
+    aiming_robot = False
     last_mx = 0.0
     last_my = 0.0
 
-    def _on_key(win: object, key: int, _scancode: int, action: int, _mods: int) -> None:
+    def _ctrl_down(win: object) -> bool:
+        return (
+            glfw.get_key(win, glfw.KEY_LEFT_CONTROL) == glfw.PRESS
+            or glfw.get_key(win, glfw.KEY_RIGHT_CONTROL) == glfw.PRESS
+        )
+
+    def _shift_down(win: object) -> bool:
+        return (
+            glfw.get_key(win, glfw.KEY_LEFT_SHIFT) == glfw.PRESS
+            or glfw.get_key(win, glfw.KEY_RIGHT_SHIFT) == glfw.PRESS
+        )
+
+    def _cursor_table_xy(win: object, xpos: float, ypos: float) -> tuple[float, float] | None:
+        win_w, win_h = glfw.get_window_size(win)
+        return unproject_cursor_to_table_xy(mjv_scene, xpos, ypos, win_w, win_h, plane_z=0.0)
+
+    def _on_key(win: object, key: int, _scancode: int, action: int, mods: int) -> None:
         nonlocal cam_idx, paused, trail_enabled, hud_enabled, show_colliders
-        nonlocal stop_requested, reset_requested, print_score_requested
+        nonlocal stop_requested, reset_requested, print_score_requested, browse_requested
         if action not in (glfw.PRESS, glfw.REPEAT):
             return
+        shift = bool(mods & glfw.MOD_SHIFT) or _shift_down(win)
         if key == glfw.KEY_ESCAPE:
             stop_requested = True
             glfw.set_window_should_close(win, True)
@@ -455,11 +949,41 @@ def run_interactive_drive(
             controller.adjust_speed(+10.0)
         elif key in (glfw.KEY_MINUS, glfw.KEY_KP_SUBTRACT, glfw.KEY_LEFT_BRACKET):
             controller.adjust_speed(-10.0)
+        elif key == glfw.KEY_COMMA:
+            runner.nudge_heading(-(1.0 if shift else 5.0))
+        elif key == glfw.KEY_PERIOD:
+            runner.nudge_heading(+(1.0 if shift else 5.0))
         elif action == glfw.PRESS:
             if key == glfw.KEY_SPACE:
                 paused = not paused
                 if paused:
                     controller.stop_all(paused=True)
+            elif key in (glfw.KEY_ENTER, glfw.KEY_KP_ENTER):
+                started = runner.toggle_program()
+                if started:
+                    paused = False
+                    print(f"\n[Run] Started {runner.program_label} [{runner.current_entry_label}] from {tuple(round(v, 3) for v in runner.saved_start_pose)}")
+                elif runner.program is not None:
+                    print(f"\n[{runner.status_text}]")
+            elif key == glfw.KEY_F:
+                browse_requested = True
+            elif key == glfw.KEY_N:
+                prog = runner.cycle_discovered_file()
+                if prog is not None:
+                    print(f"\n[Loaded] {runner.program_label} [{runner.current_entry_label}]")
+            elif key == glfw.KEY_TAB:
+                ep = runner.cycle_entry_point()
+                print(f"\n[Entry] {ep}")
+            elif key == glfw.KEY_1:
+                runner.snap_to_launch_area("left")
+            elif key == glfw.KEY_2:
+                runner.snap_to_launch_area("right")
+            elif key == glfw.KEY_M:
+                pose = runner.mark_current_pose_as_start()
+                print(f"\n[Start Saved] ({pose[0]:.3f} m, {pose[1]:.3f} m, {pose[2]:+.1f} deg)")
+            elif key == glfw.KEY_B:
+                runner.return_robot_to_start_pose()
+                print("\n[Return] Robot returned to saved start pose (missions preserved).")
             elif key == glfw.KEY_V:
                 cam_idx = (cam_idx + 1) % len(CAMERA_MODES)
                 _apply_camera_preset(cam, CAMERA_MODES[cam_idx], scene)
@@ -475,30 +999,70 @@ def run_interactive_drive(
             elif key in (glfw.KEY_R, glfw.KEY_BACKSPACE):
                 reset_requested = True
 
-    def _on_mouse_button(win: object, button: int, action: int, _mods: int) -> None:
-        nonlocal mouse_left, mouse_right, mouse_middle, last_mx, last_my
+    def _on_drop(win: object, paths: list[str]) -> None:
+        nonlocal paused
+        llsp3_candidates = [p for p in paths if normalize_dropped_path(p).suffix.lower() == ".llsp3"]
+        if not llsp3_candidates:
+            runner.status_text = "Ignored drop (expected .llsp3 file)"
+            print(f"\n[Drop] Ignored non-.llsp3 drop: {paths}")
+            return
+        dropped = normalize_dropped_path(llsp3_candidates[0])
+        auto_start = not _shift_down(win)
+        try:
+            runner.load_file(dropped, auto_start=auto_start)
+            if auto_start:
+                paused = False
+            print(f"\n[Drop] {runner.status_text}")
+        except Exception as exc:
+            runner.status_text = f"LOAD ERROR: {exc}"
+            print(f"\n[Drop Error] Could not load {dropped}: {exc}")
+
+    def _on_mouse_button(win: object, button: int, action: int, mods: int) -> None:
+        nonlocal mouse_left, mouse_right, mouse_middle, dragging_robot, aiming_robot, last_mx, last_my
         pressed = action == glfw.PRESS
+        ctrl = bool(mods & glfw.MOD_CONTROL) or _ctrl_down(win)
+        cx, cy = glfw.get_cursor_pos(win)
+        last_mx, last_my = cx, cy
+
         if button == glfw.MOUSE_BUTTON_LEFT:
             mouse_left = pressed
+            dragging_robot = bool(pressed and ctrl)
+            if dragging_robot:
+                hit = _cursor_table_xy(win, cx, cy)
+                if hit is not None:
+                    _, _, h = scene.robot_pose()
+                    runner.set_manual_pose(hit[0], hit[1], h, mark_as_start=True)
         elif button == glfw.MOUSE_BUTTON_RIGHT:
             mouse_right = pressed
+            aiming_robot = bool(pressed and ctrl)
+            if aiming_robot:
+                hit = _cursor_table_xy(win, cx, cy)
+                if hit is not None:
+                    runner.aim_robot_toward(hit[0], hit[1], mark_as_start=True)
         elif button == glfw.MOUSE_BUTTON_MIDDLE:
             mouse_middle = pressed
-        last_mx, last_my = glfw.get_cursor_pos(win)
 
     def _on_cursor_pos(win: object, xpos: float, ypos: float) -> None:
         nonlocal last_mx, last_my
         dx = xpos - last_mx
         dy = ypos - last_my
         last_mx, last_my = xpos, ypos
+        if dragging_robot:
+            hit = _cursor_table_xy(win, xpos, ypos)
+            if hit is not None:
+                _, _, h = scene.robot_pose()
+                runner.set_manual_pose(hit[0], hit[1], h, mark_as_start=True)
+            return
+        if aiming_robot:
+            hit = _cursor_table_xy(win, xpos, ypos)
+            if hit is not None:
+                runner.aim_robot_toward(hit[0], hit[1], mark_as_start=True)
+            return
         if not (mouse_left or mouse_right or mouse_middle):
             return
         _, win_h = glfw.get_window_size(win)
         h = max(1, win_h)
-        shift = (
-            glfw.get_key(win, glfw.KEY_LEFT_SHIFT) == glfw.PRESS
-            or glfw.get_key(win, glfw.KEY_RIGHT_SHIFT) == glfw.PRESS
-        )
+        shift = _shift_down(win)
         if mouse_right or (mouse_left and shift):
             act = mujoco.mjtMouse.mjMOUSE_MOVE_H if shift else mujoco.mjtMouse.mjMOUSE_MOVE_V
         elif mouse_left:
@@ -507,10 +1071,15 @@ def run_interactive_drive(
             act = mujoco.mjtMouse.mjMOUSE_ZOOM
         mujoco.mjv_moveCamera(scene.model, act, dx / h, dy / h, cam)
 
-    def _on_scroll(_win: object, _xoff: float, yoff: float) -> None:
+    def _on_scroll(win: object, _xoff: float, yoff: float) -> None:
+        if _ctrl_down(win):
+            step = 1.0 if _shift_down(win) else 5.0
+            runner.nudge_heading(-step * math.copysign(1.0, yoff) if yoff != 0.0 else 0.0)
+            return
         mujoco.mjv_moveCamera(scene.model, mujoco.mjtMouse.mjMOUSE_ZOOM, 0.0, -0.05 * yoff, cam)
 
     glfw.set_key_callback(window, _on_key)
+    glfw.set_drop_callback(window, _on_drop)
     glfw.set_mouse_button_callback(window, _on_mouse_button)
     glfw.set_cursor_pos_callback(window, _on_cursor_pos)
     glfw.set_scroll_callback(window, _on_scroll)
@@ -518,9 +1087,7 @@ def run_interactive_drive(
     controls_left, controls_right = _build_controls_overlay()
     score = evaluate_bioglow_score(scene, dock_assignment=dock_assignment, m04_layout=m04_layout)
     last_score_t = -1.0
-    last_trail_t = -1.0
     last_wall = time.perf_counter()
-    sim_accum = 0.0
 
     def _poll_input() -> TeleopInput:
         def down(*keys: int) -> bool:
@@ -546,41 +1113,46 @@ def run_interactive_drive(
 
             glfw.poll_events()
 
+            if browse_requested:
+                browse_requested = False
+                init_dir = runner.program_path.parent if runner.program_path else (
+                    runner.discovered_files[0].parent if runner.discovered_files else Path.cwd()
+                )
+                chosen = _open_llsp3_file_dialog(init_dir)
+                if chosen is not None:
+                    try:
+                        runner.load_file(chosen, auto_start=False)
+                        print(f"\n[Loaded] {runner.program_label} [{runner.current_entry_label}] (press Enter to run)")
+                    except Exception as exc:
+                        runner.status_text = f"LOAD ERROR: {exc}"
+                        print(f"\n[Error] Could not load {chosen}: {exc}")
+                last_wall = time.perf_counter()
+
             if reset_requested:
                 reset_requested = False
-                scene.reset(x_m=spawn_x_m, y_m=spawn_y_m, heading_deg=spawn_heading_deg)
-                hal = SpikeHAL(scene)
-                controller.rebind(hal)
+                runner.reset_field_to_start_pose()
+                hal = runner.hal
                 score = evaluate_bioglow_score(scene, dock_assignment=dock_assignment, m04_layout=m04_layout)
                 last_score_t = scene.sim_time
-                last_trail_t = scene.sim_time
-                sim_accum = 0.0
                 if CAMERA_MODES[cam_idx] in ("chase", "follow"):
                     _apply_camera_preset(cam, CAMERA_MODES[cam_idx], scene)
-                print("\n[Reset] Robot and missions restored to starting state.")
+                print("\n[Reset] Robot and missions restored to saved start pose.")
 
             inp = _poll_input()
+            program_finished = False
             if not paused:
-                controller.apply(inp)
-                sim_accum += dt_wall * speed_scale
-                dt = scene.dt
-                steps = 0
-                max_steps = max(1, int(round(0.05 * speed_scale / dt)))
-                while sim_accum >= dt and steps < max_steps:
-                    hal.apply_controls(dt)
-                    mujoco.mj_step(scene.model, scene.data)
-                    sim_accum -= dt
-                    steps += 1
-                    if scene.sim_time - last_trail_t >= 0.025:
-                        last_trail_t = scene.sim_time
-                        scene.record_pose()
+                program_finished = runner.step(dt_wall * speed_scale, inp)
+                hal = runner.hal
 
-            if scene.sim_time - last_score_t >= 0.25 or print_score_requested:
+            if scene.sim_time - last_score_t >= 0.25 or print_score_requested or program_finished:
                 last_score_t = scene.sim_time
                 score = evaluate_bioglow_score(scene, dock_assignment=dock_assignment, m04_layout=m04_layout)
-                if print_score_requested:
-                    print_score_requested = False
-                    print(f"\n--- Live Score at t={scene.sim_time:.2f}s ---")
+                if print_score_requested or program_finished:
+                    if program_finished:
+                        print(f"\n--- {runner.status_text} ---")
+                    else:
+                        print_score_requested = False
+                        print(f"\n--- Live Score at t={scene.sim_time:.2f}s ---")
                     if score.missions:
                         print(score.format_table())
                     else:
@@ -600,6 +1172,7 @@ def run_interactive_drive(
                     mujoco.mjtCatBit.mjCAT_ALL,
                     mjv_scene,
                 )
+                _append_start_pose_geoms(mjv_scene, runner.saved_start_pose)
                 if trail_enabled and scene.trajectory:
                     _append_trail_geoms(mjv_scene, scene.trajectory)
                 mujoco.mjr_render(viewport, mjv_scene, ctx)
@@ -621,6 +1194,7 @@ def run_interactive_drive(
                     CAMERA_MODES[cam_idx],
                     paused=paused,
                     precision=inp.precision,
+                    runner=runner,
                 )
                 mujoco.mjr_overlay(
                     mujoco.mjtFontScale.mjFONTSCALE_150,
@@ -635,7 +1209,7 @@ def run_interactive_drive(
     finally:
         if show_colliders:
             _set_collider_overlay(False)
-        controller.stop_all()
+        runner.stop_program("Closed")
         ctx.free()
         glfw.destroy_window(window)
         glfw.terminate()

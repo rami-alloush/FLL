@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=FLL BIOGLOW Simulator
+Comment=Interactive 3D simulator with .llsp3 drag-and-drop and manual robot positioning
+Exec=/home/rami/Work/FLL/launch_sim.sh %f
+Path=/home/rami/Work/FLL
+Terminal=true
+Categories=Education;Robotics;Science;
+MimeType=application/zip;application/x-llsp3;

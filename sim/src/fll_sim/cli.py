@@ -33,6 +33,7 @@ from fll_sim.engine import (
     MatchRunner,
     RobotProfile,
     build_scene,
+    discover_workspace_llsp3,
     run_interactive_drive,
 )
 from fll_sim.llsp3 import WordBlocksRuntime, load_llsp3
@@ -368,7 +369,7 @@ def _cmd_run(args: argparse.Namespace) -> None:
         print("\nExited cleanly.")
 
 
-def _cmd_drive(args: argparse.Namespace) -> None:
+def _run_interactive_session(args: argparse.Namespace, *, window_title: str, banner_label: str) -> None:
     _ensure_builtin_attachments(args.attachment)
     profile = RobotProfile.load(Path(args.robot) if args.robot else None)
     docks = parse_dock_assignment(args.docks)
@@ -385,12 +386,18 @@ def _cmd_drive(args: argparse.Namespace) -> None:
     hal = SpikeHAL(scene)
 
     print(
-        f"Interactive Drive Mode (robot={profile.name}, attachment={args.attachment}, "
+        f"{banner_label} (robot={profile.name}, attachment={args.attachment}, "
         f"missions={args.missions}, drive_speed={args.drive_speed:.0f}%)"
     )
+    discovered = discover_workspace_llsp3()
+    if discovered:
+        print("  Discovered .llsp3 files (press N to cycle, F to browse, or drag & drop onto window):")
+        for p in discovered:
+            print(f"    - {p.name}")
     print(
-        "  Controls: WASD / Arrow keys = Drive | Q/E (U/J) = Port C | Z/C (O/L) = Port D | "
-        "Shift = Precision | -/= = Speed | V = Camera | Space = Pause | R = Reset | Esc = Quit"
+        "  SPIKE Code: Drag & Drop .llsp3 (Shift=Load Only) | Enter = Run/Stop | F = Browse | N = Next | Tab = Entry\n"
+        "  Positioning: WASD/Arrows = Drive | Ctrl+Left-Drag = Move (X,Y) | Ctrl+Right-Drag = Aim | "
+        "Ctrl+Scroll or ,/. = Rotate | 1/2 = Launch Area | M = Save Start | B = Return | R = Reset Field"
     )
     score = run_interactive_drive(
         scene,
@@ -406,10 +413,14 @@ def _cmd_drive(args: argparse.Namespace) -> None:
         camera_mode=args.camera,
         show_trail=not args.no_trail,
         show_hud=not args.no_hud,
+        window_title=window_title,
+        llsp3_path=args.llsp3,
+        procedure_name=args.proc,
+        auto_run=bool(args.auto_run),
     )
     x, y, h = scene.robot_pose()
     print(
-        f"\nDrive session ended at t={scene.sim_time:.2f}s | "
+        f"\nSession ended at t={scene.sim_time:.2f}s | "
         f"pose=({x:.3f} m, {y:.3f} m, {h:.1f} deg)"
     )
     if score.missions:
@@ -418,9 +429,25 @@ def _cmd_drive(args: argparse.Namespace) -> None:
         out_png = render_trajectory_overlay(
             scene.trajectory,
             args.overlay,
-            title=f"Interactive Drive ({score.total_points} pts)",
+            title=f"{banner_label} ({score.total_points} pts)",
         )
         print(f"Saved trajectory overlay -> {out_png}")
+
+
+def _cmd_drive(args: argparse.Namespace) -> None:
+    _run_interactive_session(
+        args,
+        window_title="FLL BIOGLOW — Interactive Robot Drive",
+        banner_label="Interactive Drive Mode",
+    )
+
+
+def _cmd_launch(args: argparse.Namespace) -> None:
+    _run_interactive_session(
+        args,
+        window_title="FLL BIOGLOW — Interactive SPIKE Prime Launcher & Workbench",
+        banner_label="Interactive SPIKE Prime Launcher",
+    )
 
 
 def _run_one_batch(
@@ -652,7 +679,39 @@ def main() -> None:
     p_drv.add_argument("--overlay", type=Path, default=None, help="Save top-down BIOGLOW mat path overlay PNG on exit")
     p_drv.add_argument("--no-trail", action="store_true", help="Disable live 3D trajectory breadcrumb trail")
     p_drv.add_argument("--no-hud", action="store_true", help="Hide controls cheat-sheet HUD on startup (toggle with H)")
+    p_drv.add_argument("--llsp3", type=Path, default=None, help="Optional .llsp3 file to preload (press Enter to run)")
+    p_drv.add_argument("--proc", type=str, default=None, help="Optional My Block name to select when running --llsp3")
+    p_drv.add_argument("--auto-run", action="store_true", help="Start executing preloaded --llsp3 immediately")
     p_drv.set_defaults(func=_cmd_drive)
+
+    p_lch = sub.add_parser(
+        "launch",
+        help="Open interactive 3D workbench with .llsp3 drag-and-drop and manual robot positioning",
+    )
+    p_lch.add_argument("llsp3", nargs="?", type=Path, default=None, help="Optional .llsp3 program to preload")
+    p_lch.add_argument("--robot", type=str, default=None, help="Path to robot YAML profile")
+    p_lch.add_argument(
+        "--attachment",
+        type=str,
+        default="adb_dozer_blade",
+        help="adb_dozer_blade, dual_fork_lifter, wide_plow_sweeper, default, or path",
+    )
+    p_lch.add_argument("--missions", type=str, default="all", help=f"'all', 'none', or comma list ({','.join(ALL_MISSIONS)})")
+    p_lch.add_argument("--docks", type=str, default=None, help="Interchangeable dock map, e.g. 'M13=mine,M14=farm,M15=city'")
+    p_lch.add_argument("--m04-layout", type=int, choices=[0, 1, 2], default=0, help="M04 katydid slot: 0=west, 1=center, 2=east")
+    p_lch.add_argument("--x", type=float, default=None, help="Initial X (m)")
+    p_lch.add_argument("--y", type=float, default=None, help="Initial Y (m)")
+    p_lch.add_argument("--heading", type=float, default=None, help="Initial heading CW deg from +X")
+    p_lch.add_argument("--proc", type=str, default=None, help="Optional My Block name to select")
+    p_lch.add_argument("--auto-run", action="store_true", help="Start executing preloaded .llsp3 immediately")
+    p_lch.add_argument("--drive-speed", type=float, default=55.0, help="Initial drive speed %% (10-100)")
+    p_lch.add_argument("--arm-speed", type=float, default=45.0, help="Attachment motor speed %% for ports C/D (10-100)")
+    p_lch.add_argument("--speed", type=float, default=1.0, help="Simulation time scale multiplier")
+    p_lch.add_argument("--camera", choices=list(CAMERA_MODES), default="overview", help="Initial camera view (cycle with V)")
+    p_lch.add_argument("--overlay", type=Path, default=None, help="Save top-down BIOGLOW mat path overlay PNG on exit")
+    p_lch.add_argument("--no-trail", action="store_true", help="Disable live 3D trajectory breadcrumb trail")
+    p_lch.add_argument("--no-hud", action="store_true", help="Hide controls cheat-sheet HUD on startup (toggle with H)")
+    p_lch.set_defaults(func=_cmd_launch)
 
     p_batch = sub.add_parser("batch", help="Run parallel Monte Carlo robustness sweep")
     p_batch.add_argument("llsp3", type=Path)

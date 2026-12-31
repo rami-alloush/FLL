@@ -2,6 +2,13 @@
   "version": "2.0.0",
   "tasks": [
     {
+      "label": "FLL: Launch Interactive Simulator (Drag & Drop .llsp3)",
+      "type": "shell",
+      "command": "uv run fll-sim launch",
+      "options": { "cwd": "${workspaceFolder}/sim" },
+      "problemMatcher": []
+    },
+    {
       "label": "FLL: Run Scrimmage 3 PD",
       "type": "shell",
       "command": "uv run fll-sim run \"../robot/Scrimmage_3_PD.llsp3\" --attachment adb_dozer_blade --missions all --x 0.35 --y 0.22 --heading -90",

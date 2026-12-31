@@ -5,7 +5,17 @@ Studio-rendered 3D MuJoCo physics simulator for **FIRST LEGO League BIOGLOW™ (
 ## Quick Start
 
 ```bash
+cd /home/rami/Work/FLL
+
+# One-command interactive launcher (supports drag & drop .llsp3 + manual robot positioning!)
+./launch_sim.sh
+# Or preload a program (press Enter to run after positioning the robot):
+./launch_sim.sh "robot/Scrimmage 3.llsp3"
+
 cd /home/rami/Work/FLL/sim
+
+# Launch the interactive workbench directly via uv
+uv run fll-sim launch --attachment adb_dozer_blade --missions all
 
 # Drive the robot interactively with keyboard controls (WASD/Arrows, Q/E Port C, Z/C Port D)
 uv run fll-sim drive --attachment adb_dozer_blade --missions all
@@ -32,6 +42,12 @@ uv run fll-sim calibrate --fit --straight-cm 100.0 --turn-360-deg 360.0 \
 # Run full automated test suite
 uv run pytest
 ```
+
+### Interactive Workbench Controls (`./launch_sim.sh` / `uv run fll-sim launch`)
+
+- **Load & Run SPIKE Code (`.llsp3`)**: Drag and drop any `.llsp3` file onto the 3D window (loads & runs immediately; hold `Shift` while dropping to load without running), or press **`F`** to browse, **`N`** to cycle `robot/*.llsp3`, **`Tab`** to pick `whenProgramStarts` or a My Block, and **`Enter`** to start/stop.
+- **Manual Robot Positioning** (preserves all mission states): Drive with **`WASD` / Arrows** (**`Q`/`E`** Port C, **`Z`/`C`** Port D, **`Shift`** precision), **`Ctrl + Left-Drag`** to place `(X, Y)` on the mat, **`Ctrl + Right-Drag`** to aim heading, **`Ctrl + Scroll`** or **`,` / `.`** to rotate (`Shift` for 1° steps), **`1` / `2`** to snap to Left/Right Launch Area.
+- **Start / Pit-Stop / Reset**: **`M`** saves current pose as start, **`B`** returns only the robot to saved start (keeps solved missions), and **`R`** resets all missions back to saved start. Pressing any drive/arm key while code is running overrides into manual control.
 
 ## Visual models & simulation limitations
 

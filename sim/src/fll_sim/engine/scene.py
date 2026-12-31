@@ -706,6 +706,49 @@ class FLLScene:
         self.m04_katydid_left_habitat = False
         self.trajectory.clear()
 
+    def set_robot_pose(
+        self,
+        x_m: float,
+        y_m: float,
+        heading_deg: float,
+        *,
+        clear_trajectory: bool = False,
+    ) -> tuple[float, float, float]:
+        """Moves only the robot to (x_m, y_m, heading_deg_cw) while preserving all mission states."""
+        cx = float(np.clip(x_m, 0.085, TABLE_LENGTH_M - 0.085))
+        cy = float(np.clip(y_m, 0.085, TABLE_WIDTH_M - 0.085))
+        yaw_rad = -np.deg2rad(float(heading_deg))
+
+        qpos_adr = int(self.model.jnt_qposadr[mujoco.mj_name2id(self.model, mujoco.mjtObj.mjOBJ_JOINT, "robot_root")])
+        self.data.qpos[qpos_adr : qpos_adr + 3] = [cx, cy, 0.0005]
+        self.data.qpos[qpos_adr + 3 : qpos_adr + 7] = [np.cos(yaw_rad / 2.0), 0.0, 0.0, np.sin(yaw_rad / 2.0)]
+
+        # Zero only the robot subtree generalized velocities (root, wheels, attachments)
+        robot_bid = mujoco.mj_name2id(self.model, mujoco.mjtObj.mjOBJ_BODY, "robot")
+        robot_bodies: set[int] = {robot_bid} if robot_bid >= 0 else set()
+        for bid in range(self.model.nbody):
+            if int(self.model.body_parentid[bid]) in robot_bodies:
+                robot_bodies.add(bid)
+        dof_sizes = {
+            int(mujoco.mjtJoint.mjJNT_FREE): 6,
+            int(mujoco.mjtJoint.mjJNT_BALL): 3,
+            int(mujoco.mjtJoint.mjJNT_SLIDE): 1,
+            int(mujoco.mjtJoint.mjJNT_HINGE): 1,
+        }
+        for jid in range(self.model.njnt):
+            if int(self.model.jnt_bodyid[jid]) in robot_bodies:
+                dadr = int(self.model.jnt_dofadr[jid])
+                nv = dof_sizes.get(int(self.model.jnt_type[jid]), 0)
+                if nv > 0:
+                    self.data.qvel[dadr : dadr + nv] = 0.0
+        if self.model.nu > 0:
+            self.data.ctrl[:] = 0.0
+
+        mujoco.mj_forward(self.model, self.data)
+        if clear_trajectory:
+            self.trajectory.clear()
+        return self.robot_pose()
+
     def robot_pose(self) -> tuple[float, float, float]:
         """Returns (x_m, y_m, heading_deg_cw) in world frame."""
         body_id = mujoco.mj_name2id(self.model, mujoco.mjtObj.mjOBJ_BODY, "robot")

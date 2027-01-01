@@ -25,9 +25,12 @@ from .teleop import (
     InteractiveProgramRunner,
     TeleopController,
     TeleopInput,
+    apply_paused_perturb,
     discover_workspace_llsp3,
+    list_available_attachments,
     normalize_dropped_path,
     run_interactive_drive,
+    select_perturb_body,
     unproject_cursor_to_table_xy,
 )
 
@@ -50,12 +53,15 @@ __all__ = [
     "TABLE_WIDTH_M",
     "TeleopController",
     "TeleopInput",
+    "apply_paused_perturb",
     "build_scene",
     "capture_mission_state",
     "discover_workspace_llsp3",
+    "list_available_attachments",
     "normalize_dropped_path",
     "precision_token_points",
     "restore_mission_state",
     "run_interactive_drive",
+    "select_perturb_body",
     "unproject_cursor_to_table_xy",
 ]

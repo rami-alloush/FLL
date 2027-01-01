@@ -16,6 +16,7 @@ import numpy as np
 import yaml
 
 from fll_sim.cad import (
+    BUILTIN_ATTACHMENT_NAMES,
     create_builtin_attachments,
     import_cad_attachment,
     import_studio_attachment,
@@ -47,7 +48,7 @@ _DOCK_PERMUTATIONS = [
 
 
 def _ensure_builtin_attachments(att_name: str | None) -> None:
-    if att_name in ("dual_fork_lifter", "wide_plow_sweeper", "adb_dozer_blade"):
+    if att_name in BUILTIN_ATTACHMENT_NAMES:
         create_builtin_attachments()
 
 
@@ -641,7 +642,7 @@ def main() -> None:
     p_run = sub.add_parser("run", help="Simulate a .llsp3 file in MuJoCo")
     p_run.add_argument("llsp3", type=Path)
     p_run.add_argument("--robot", type=str, default=None, help="Path to robot YAML profile")
-    p_run.add_argument("--attachment", type=str, default="adb_dozer_blade", help="adb_dozer_blade, dual_fork_lifter, wide_plow_sweeper, default, or path")
+    p_run.add_argument("--attachment", type=str, default="adb_dozer_blade", help="adb_dozer_blade, dual_fork_lifter, wide_plow_sweeper, loop_hook_spear, seed_collector_tray, default, or path")
     p_run.add_argument("--missions", type=str, default="all", help=f"'all', 'none', or comma list ({','.join(ALL_MISSIONS)})")
     p_run.add_argument("--docks", type=str, default=None, help="Interchangeable dock map, e.g. 'M13=mine,M14=farm,M15=city'")
     p_run.add_argument("--m04-layout", type=int, choices=[0, 1, 2], default=0, help="M04 katydid slot: 0=west, 1=center, 2=east")
@@ -664,7 +665,7 @@ def main() -> None:
         "--attachment",
         type=str,
         default="adb_dozer_blade",
-        help="adb_dozer_blade, dual_fork_lifter, wide_plow_sweeper, default, or path",
+        help="adb_dozer_blade, dual_fork_lifter, wide_plow_sweeper, loop_hook_spear, seed_collector_tray, default, or path",
     )
     p_drv.add_argument("--missions", type=str, default="all", help=f"'all', 'none', or comma list ({','.join(ALL_MISSIONS)})")
     p_drv.add_argument("--docks", type=str, default=None, help="Interchangeable dock map, e.g. 'M13=mine,M14=farm,M15=city'")
@@ -694,7 +695,7 @@ def main() -> None:
         "--attachment",
         type=str,
         default="adb_dozer_blade",
-        help="adb_dozer_blade, dual_fork_lifter, wide_plow_sweeper, default, or path",
+        help="adb_dozer_blade, dual_fork_lifter, wide_plow_sweeper, loop_hook_spear, seed_collector_tray, default, or path",
     )
     p_lch.add_argument("--missions", type=str, default="all", help=f"'all', 'none', or comma list ({','.join(ALL_MISSIONS)})")
     p_lch.add_argument("--docks", type=str, default=None, help="Interchangeable dock map, e.g. 'M13=mine,M14=farm,M15=city'")
@@ -716,7 +717,7 @@ def main() -> None:
     p_batch = sub.add_parser("batch", help="Run parallel Monte Carlo robustness sweep")
     p_batch.add_argument("llsp3", type=Path)
     p_batch.add_argument("--robot", type=str, default=None)
-    p_batch.add_argument("--attachment", type=str, default="adb_dozer_blade")
+    p_batch.add_argument("--attachment", type=str, default="adb_dozer_blade", help="adb_dozer_blade, dual_fork_lifter, wide_plow_sweeper, loop_hook_spear, seed_collector_tray, default, or path")
     p_batch.add_argument("--missions", type=str, default="all")
     p_batch.add_argument("--docks", type=str, default=None)
     p_batch.add_argument("--m04-layout", type=int, choices=[0, 1, 2], default=0)

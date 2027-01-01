@@ -15,7 +15,10 @@ from urllib.parse import unquote, urlparse
 import mujoco
 import numpy as np
 
-from fll_sim.engine.scene import FLLScene
+from fll_sim.assets import ATTACHMENTS_DIR, MAT_COLOR_PATH
+from fll_sim.cad import BUILTIN_ATTACHMENT_NAMES, create_builtin_attachments
+from fll_sim.engine.match import capture_mission_state, restore_mission_state
+from fll_sim.engine.scene import FLLScene, build_scene
 from fll_sim.llsp3.parser import LLSP3Program, load_llsp3
 from fll_sim.llsp3.runtime import WordBlocksRuntime
 from fll_sim.missions.bioglow import ScoreReport, evaluate_bioglow_score
@@ -361,6 +364,81 @@ def _open_llsp3_file_dialog(initial_dir: Path | None = None) -> Path | None:
         return None
 
 
+def list_available_attachments() -> list[str]:
+    """Lists default bare ADB, all built-in attachments, and any custom imported attachment directories."""
+    names: list[str] = ["default", *BUILTIN_ATTACHMENT_NAMES]
+    if ATTACHMENTS_DIR.is_dir():
+        known = set(names)
+        for child in sorted(ATTACHMENTS_DIR.iterdir(), key=lambda p: p.name.lower()):
+            if child.is_dir() and (child / "attachment.yaml").is_file() and child.name not in known:
+                names.append(child.name)
+                known.add(child.name)
+    return names
+
+
+def select_perturb_body(
+    model: mujoco.MjModel,
+    data: mujoco.MjData,
+    opt: mujoco.MjvOption,
+    mjv_scene: mujoco.MjvScene,
+    xpos: float,
+    ypos: float,
+    win_w: int,
+    win_h: int,
+) -> tuple[int, np.ndarray]:
+    """Raycasts into the 3D scene and returns the movable welded-root body ID (>0) or 0 for static geometry."""
+    w = max(1, int(win_w))
+    h = max(1, int(win_h))
+    relx = float(xpos) / w
+    rely = 1.0 - float(ypos) / h
+    selpnt = np.zeros(3, dtype=np.float64)
+    geomid = np.zeros(1, dtype=np.int32)
+    flexid = np.zeros(1, dtype=np.int32)
+    skinid = np.zeros(1, dtype=np.int32)
+    bid = int(
+        mujoco.mjv_select(
+            model,
+            data,
+            opt,
+            w / h,
+            relx,
+            rely,
+            mjv_scene,
+            selpnt,
+            geomid,
+            flexid,
+            skinid,
+        )
+    )
+    if bid <= 0:
+        return (0, selpnt)
+    root_bid = int(model.body_weldid[bid])
+    if root_bid <= 0:
+        return (0, selpnt)
+    return (root_bid, selpnt)
+
+
+def apply_paused_perturb(
+    model: mujoco.MjModel,
+    data: mujoco.MjData,
+    pert: mujoco.MjvPerturb,
+) -> None:
+    """Applies interactive 3D mouse pose drag while simulation physics is paused."""
+    if pert.select > 0 and pert.active != 0:
+        mujoco.mjv_applyPerturbPose(model, data, pert, 1)
+        mujoco.mj_forward(model, data)
+
+
+def _configure_contact_vis(model: mujoco.MjModel, opt: mujoco.MjvOption, enabled: bool) -> None:
+    opt.flags[mujoco.mjtVisFlag.mjVIS_CONTACTPOINT] = int(enabled)
+    opt.flags[mujoco.mjtVisFlag.mjVIS_CONTACTFORCE] = int(enabled)
+    if enabled:
+        model.vis.scale.contactwidth = 0.04
+        model.vis.scale.contactheight = 0.015
+        model.vis.scale.forcewidth = 0.025
+        model.vis.map.force = 0.05
+
+
 def _has_manual_input(inp: TeleopInput) -> bool:
     return any((
         inp.forward,
@@ -543,6 +621,59 @@ class InteractiveProgramRunner:
             f"READY: {self.program_label}" if self.program is not None else "Field reset to saved start"
         )
 
+    def swap_attachment(self, attachment_name: str) -> FLLScene:
+        """Hot-swaps the robot attachment while preserving all mission states, pose, and sticky flags."""
+        if self.running_code:
+            self.stop_program("Attachment swap")
+        if attachment_name in BUILTIN_ATTACHMENT_NAMES:
+            create_builtin_attachments()
+
+        m_state = capture_mission_state(self.scene)
+        rx, ry, rh = self.scene.robot_pose()
+        saved_start = self.saved_start_pose
+        sticky_m04 = bool(self.scene.m04_katydid_left_habitat)
+        sim_t = float(self.scene.data.time)
+        traj = list(self.scene.trajectory)
+        mat_path = getattr(self.scene.mat_sampler, "image_path", MAT_COLOR_PATH)
+
+        new_scene = build_scene(
+            profile=self.scene.profile,
+            mat_texture_path=mat_path,
+            spawn_x_m=rx,
+            spawn_y_m=ry,
+            spawn_heading_deg=rh,
+            friction_scale=self.scene.friction_scale,
+            attachment=attachment_name,
+            missions=self.scene.missions,
+            dock_assignment=self.scene.dock_assignment,
+            m04_layout=self.scene.m04_layout,
+        )
+        restore_mission_state(new_scene, m_state)
+        new_scene.m04_katydid_left_habitat = sticky_m04
+        new_scene.data.time = sim_t
+        new_scene.trajectory = traj
+        mujoco.mj_forward(new_scene.model, new_scene.data)
+
+        self.scene = new_scene
+        self.hal = SpikeHAL(new_scene)
+        self.controller.rebind(self.hal)
+        self.saved_start_pose = saved_start
+        self._vm_accum_s = 0.0
+        self._sim_accum_s = 0.0
+        self._last_trail_t = sim_t
+        self.status_text = f"ATTACHMENT: {new_scene.attachment_name}"
+        return new_scene
+
+    def cycle_attachment(self, delta: int = 1) -> str:
+        """Cycles to the next/previous available attachment and preserves mission states."""
+        options = list_available_attachments()
+        if not options:
+            return self.scene.attachment_name
+        cur = self.scene.attachment_name
+        idx = options.index(cur) if cur in options else 0
+        target = options[(idx + int(delta)) % len(options)]
+        return self.swap_attachment(target).attachment_name
+
     def start_program(self, *, reload_from_disk: bool = True) -> bool:
         if self.program is None:
             self.status_text = "NO FILE (Drop .llsp3 or press F / N)"
@@ -593,9 +724,16 @@ class InteractiveProgramRunner:
             return False
         return self.start_program(reload_from_disk=True)
 
-    def step(self, dt_sim_budget_s: float, inp: TeleopInput) -> bool:
+    def step(
+        self,
+        dt_sim_budget_s: float,
+        inp: TeleopInput,
+        *,
+        pert: mujoco.MjvPerturb | None = None,
+    ) -> bool:
         """Advances either the live .llsp3 runtime or manual teleop controls; returns True when code finishes."""
         budget = max(0.0, float(dt_sim_budget_s))
+        pert_active = pert is not None and pert.select > 0 and pert.active != 0
         if self.running_code and self.runtime is not None:
             if _has_manual_input(inp):
                 self.stop_program("MANUAL OVERRIDE")
@@ -605,6 +743,9 @@ class InteractiveProgramRunner:
                 ticks = 0
                 max_ticks = max(1, int(round(max(0.05, budget) / tick_s)) + 2)
                 while self._vm_accum_s >= tick_s and ticks < max_ticks:
+                    if pert_active and pert is not None:
+                        self.scene.data.xfrc_applied[:] = 0.0
+                        mujoco.mjv_applyPerturbForce(self.scene.model, self.scene.data, pert)
                     alive = self.runtime.step_vm_tick()
                     self._vm_accum_s -= tick_s
                     ticks += 1
@@ -620,8 +761,12 @@ class InteractiveProgramRunner:
         steps = 0
         max_steps = max(1, int(round(max(0.05, budget) / dt)) + 2)
         while self._sim_accum_s >= dt and steps < max_steps:
+            if pert_active and pert is not None:
+                self.scene.data.xfrc_applied[:] = 0.0
+                mujoco.mjv_applyPerturbForce(self.scene.model, self.scene.data, pert)
             self.hal.apply_controls(dt)
             mujoco.mj_step(self.scene.model, self.scene.data)
+            self.scene.update_match_flags()
             self._sim_accum_s -= dt
             steps += 1
             if self.scene.sim_time - self._last_trail_t >= 0.025:
@@ -719,10 +864,12 @@ def _build_controls_overlay() -> tuple[str, str]:
         "F  |  N  |  Tab",
         "Ctrl + Left Drag",
         "Ctrl + Right Drag",
+        "Alt + Left / Right Drag",
         "Ctrl + Scroll / , .",
         "1 / 2  |  M  |  B",
+        "K  (Shift + K)",
         "Space  |  R",
-        "V  |  G  |  T / H / P",
+        "V  |  G  |  X  |  T/H/P",
         "Mouse Drag / Scroll",
         "Esc",
     ])
@@ -737,10 +884,12 @@ def _build_controls_overlay() -> tuple[str, str]:
         "Browse / Next File / Entry",
         "Move Robot on Mat (X, Y)",
         "Aim Robot Heading",
+        "Poke / Twist 3D Mission Part",
         "Rotate Heading +/-5 deg (1 deg)",
         "Left/Right Launch | Mark | Return",
+        "Hot-Swap Attachment (Keep Field)",
         "Pause | Reset Field & Missions",
-        "Camera | Colliders | Trail/HUD/Score",
+        "Cam | Colliders | Forces | Trail/HUD/Score",
         "Orbit / Pan / Zoom",
         "Quit",
     ])
@@ -803,8 +952,9 @@ def _build_telemetry_overlay(
     ]
     if runner is not None:
         sx, sy, sh = runner.saved_start_pose
-        left_lines.extend(["SPIKE Program", "Entry / Start"])
+        left_lines.extend(["Attachment", "SPIKE Program", "Entry / Start"])
         right_lines.extend([
+            f"{runner.scene.attachment_name}  (K to swap)",
             runner.status_text,
             f"{runner.current_entry_label}  |  Start ({sx:.2f}, {sy:.2f}, {sh:+.0f} deg)",
         ])
@@ -857,21 +1007,26 @@ def run_interactive_drive(
     trail_enabled = bool(show_trail)
     hud_enabled = bool(show_hud)
     show_colliders = False
+    show_contacts = False
+    swap_att_delta = 0
     stop_requested = False
     reset_requested = False
     print_score_requested = False
     browse_requested = False
 
-    # Snapshot original geom RGBA values so toggling G restores exact rendering state
-    orig_geom_rgba = scene.model.geom_rgba.copy()
-    collider_geom_ids = [
-        gid
-        for gid in range(scene.model.ngeom)
-        if (scene.model.geom_contype[gid] != 0 or scene.model.geom_conaffinity[gid] != 0)
-        and scene.model.geom_group[gid] != 2
-        and (scene.model.geom(gid).name or "") not in ("table_surface", "wall_south", "wall_north", "wall_west", "wall_east")
-        and orig_geom_rgba[gid, 3] < 0.05
-    ]
+    def _collect_collider_overlay_state(scn: FLLScene) -> tuple[np.ndarray, list[int]]:
+        orig_rgba = scn.model.geom_rgba.copy()
+        ids = [
+            gid
+            for gid in range(scn.model.ngeom)
+            if (scn.model.geom_contype[gid] != 0 or scn.model.geom_conaffinity[gid] != 0)
+            and scn.model.geom_group[gid] != 2
+            and (scn.model.geom(gid).name or "") not in ("table_surface", "wall_south", "wall_north", "wall_west", "wall_east")
+            and orig_rgba[gid, 3] < 0.05
+        ]
+        return (orig_rgba, ids)
+
+    orig_geom_rgba, collider_geom_ids = _collect_collider_overlay_state(scene)
 
     def _set_collider_overlay(enabled: bool) -> None:
         opt.flags[mujoco.mjtVisFlag.mjVIS_CONVEXHULL] = int(enabled)
@@ -900,6 +1055,8 @@ def run_interactive_drive(
     mjv_scene = mujoco.MjvScene(scene.model, maxgeom=10000)
     cam = mujoco.MjvCamera()
     opt = mujoco.MjvOption()
+    opt.flags[mujoco.mjtVisFlag.mjVIS_PERTFORCE] = 1
+    opt.flags[mujoco.mjtVisFlag.mjVIS_PERTOBJ] = 1
     pert = mujoco.MjvPerturb()
     ctx: mujoco.MjrContext | None = None
     try:
@@ -932,12 +1089,18 @@ def run_interactive_drive(
             or glfw.get_key(win, glfw.KEY_RIGHT_SHIFT) == glfw.PRESS
         )
 
+    def _alt_down(win: object) -> bool:
+        return (
+            glfw.get_key(win, glfw.KEY_LEFT_ALT) == glfw.PRESS
+            or glfw.get_key(win, glfw.KEY_RIGHT_ALT) == glfw.PRESS
+        )
+
     def _cursor_table_xy(win: object, xpos: float, ypos: float) -> tuple[float, float] | None:
         win_w, win_h = glfw.get_window_size(win)
         return unproject_cursor_to_table_xy(mjv_scene, xpos, ypos, win_w, win_h, plane_z=0.0)
 
     def _on_key(win: object, key: int, _scancode: int, action: int, mods: int) -> None:
-        nonlocal cam_idx, paused, trail_enabled, hud_enabled, show_colliders
+        nonlocal cam_idx, paused, trail_enabled, hud_enabled, show_colliders, show_contacts, swap_att_delta
         nonlocal stop_requested, reset_requested, print_score_requested, browse_requested
         if action not in (glfw.PRESS, glfw.REPEAT):
             return
@@ -990,6 +1153,11 @@ def run_interactive_drive(
             elif key == glfw.KEY_G:
                 show_colliders = not show_colliders
                 _set_collider_overlay(show_colliders)
+            elif key == glfw.KEY_X:
+                show_contacts = not show_contacts
+                _configure_contact_vis(scene.model, opt, show_contacts)
+            elif key == glfw.KEY_K:
+                swap_att_delta = -1 if shift else 1
             elif key == glfw.KEY_T:
                 trail_enabled = not trail_enabled
             elif key == glfw.KEY_H:
@@ -1021,8 +1189,30 @@ def run_interactive_drive(
         nonlocal mouse_left, mouse_right, mouse_middle, dragging_robot, aiming_robot, last_mx, last_my
         pressed = action == glfw.PRESS
         ctrl = bool(mods & glfw.MOD_CONTROL) or _ctrl_down(win)
+        alt = bool(mods & glfw.MOD_ALT) or _alt_down(win)
         cx, cy = glfw.get_cursor_pos(win)
         last_mx, last_my = cx, cy
+
+        if not pressed and pert.active != 0 and button in (glfw.MOUSE_BUTTON_LEFT, glfw.MOUSE_BUTTON_RIGHT):
+            scene.data.xfrc_applied[:] = 0.0
+            pert.active = 0
+
+        if pressed and alt and not ctrl and button in (glfw.MOUSE_BUTTON_LEFT, glfw.MOUSE_BUTTON_RIGHT):
+            win_w, win_h = glfw.get_window_size(win)
+            sel_bid, _ = select_perturb_body(scene.model, scene.data, opt, mjv_scene, cx, cy, win_w, win_h)
+            if sel_bid > 0:
+                pert.select = sel_bid
+                pert.active = int(
+                    mujoco.mjtPertBit.mjPERT_TRANSLATE
+                    if button == glfw.MOUSE_BUTTON_LEFT
+                    else mujoco.mjtPertBit.mjPERT_ROTATE
+                )
+                mujoco.mjv_initPerturb(scene.model, scene.data, mjv_scene, pert)
+            if button == glfw.MOUSE_BUTTON_LEFT:
+                mouse_left = True
+            else:
+                mouse_right = True
+            return
 
         if button == glfw.MOUSE_BUTTON_LEFT:
             mouse_left = pressed
@@ -1047,6 +1237,18 @@ def run_interactive_drive(
         dx = xpos - last_mx
         dy = ypos - last_my
         last_mx, last_my = xpos, ypos
+        if pert.active != 0:
+            _, win_h = glfw.get_window_size(win)
+            h = max(1, win_h)
+            shift = _shift_down(win)
+            if pert.active == int(mujoco.mjtPertBit.mjPERT_TRANSLATE):
+                act = mujoco.mjtMouse.mjMOUSE_MOVE_H if shift else mujoco.mjtMouse.mjMOUSE_MOVE_V
+            else:
+                act = mujoco.mjtMouse.mjMOUSE_ROTATE_H if shift else mujoco.mjtMouse.mjMOUSE_ROTATE_V
+            mujoco.mjv_movePerturb(scene.model, scene.data, act, dx / h, dy / h, mjv_scene, pert)
+            if paused:
+                apply_paused_perturb(scene.model, scene.data, pert)
+            return
         if dragging_robot:
             hit = _cursor_table_xy(win, xpos, ypos)
             if hit is not None:
@@ -1128,8 +1330,30 @@ def run_interactive_drive(
                         print(f"\n[Error] Could not load {chosen}: {exc}")
                 last_wall = time.perf_counter()
 
+            if swap_att_delta != 0:
+                delta = swap_att_delta
+                swap_att_delta = 0
+                new_name = runner.cycle_attachment(delta)
+                scene = runner.scene
+                hal = runner.hal
+                pert.active = 0
+                pert.select = 0
+                mjv_scene = mujoco.MjvScene(scene.model, maxgeom=10000)
+                if ctx is not None:
+                    ctx.free()
+                ctx = mujoco.MjrContext(scene.model, mujoco.mjtFontScale.mjFONTSCALE_150)
+                orig_geom_rgba, collider_geom_ids = _collect_collider_overlay_state(scene)
+                _set_collider_overlay(show_colliders)
+                _configure_contact_vis(scene.model, opt, show_contacts)
+                score = evaluate_bioglow_score(scene, dock_assignment=dock_assignment, m04_layout=m04_layout)
+                last_score_t = scene.sim_time
+                print(f"\n[Attachment] Swapped live to '{new_name}' (missions preserved).")
+                last_wall = time.perf_counter()
+
             if reset_requested:
                 reset_requested = False
+                pert.active = 0
+                pert.select = 0
                 runner.reset_field_to_start_pose()
                 hal = runner.hal
                 score = evaluate_bioglow_score(scene, dock_assignment=dock_assignment, m04_layout=m04_layout)
@@ -1141,7 +1365,7 @@ def run_interactive_drive(
             inp = _poll_input()
             program_finished = False
             if not paused:
-                program_finished = runner.step(dt_wall * speed_scale, inp)
+                program_finished = runner.step(dt_wall * speed_scale, inp, pert=pert)
                 hal = runner.hal
 
             if scene.sim_time - last_score_t >= 0.25 or print_score_requested or program_finished:

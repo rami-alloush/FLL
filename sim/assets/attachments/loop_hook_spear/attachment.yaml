@@ -1,0 +1,131 @@
+name: loop_hook_spear
+visual_version: 2
+description: Precision LEGO Technic Narrow Loop Spear (Port C) for M04/M12 + Side
+  Lever Finger (Port D)
+parts:
+- name: spear_port_c
+  port: C
+  mount_pos_m:
+  - 0.094
+  - 0.0
+  - 0.052
+  joint_axis:
+  - 0.0
+  - 1.0
+  - 0.0
+  joint_range_deg:
+  - -75.0
+  - 45.0
+  mass_kg: 0.044
+  visual_mesh: meshes/spear_visual.obj
+  extra_visuals:
+  - mesh: meshes/spear_ldraw_c0.obj
+    rgba:
+    - 0.1059
+    - 0.1647
+    - 0.2039
+    - 1.0
+    specular: 0.55
+    shininess: 0.65
+    reflectance: 0.04
+  - mesh: meshes/spear_ldraw_c27.obj
+    rgba:
+    - 0.6471
+    - 0.7922
+    - 0.0941
+    - 1.0
+    specular: 0.55
+    shininess: 0.65
+    reflectance: 0.04
+  - mesh: meshes/spear_ldraw_c71.obj
+    rgba:
+    - 0.5882
+    - 0.5882
+    - 0.5882
+    - 1.0
+    specular: 0.55
+    shininess: 0.65
+    reflectance: 0.04
+  - mesh: meshes/spear_ldraw_c72.obj
+    rgba:
+    - 0.3922
+    - 0.3922
+    - 0.3922
+    - 1.0
+    specular: 0.55
+    shininess: 0.65
+    reflectance: 0.04
+  collision_meshes:
+  - meshes/spear_hull_00.obj
+  - meshes/spear_hull_01.obj
+  - meshes/spear_hull_02.obj
+  - meshes/spear_hull_03.obj
+  - meshes/spear_hull_04.obj
+  - meshes/spear_hull_05.obj
+  rgba:
+  - 0.58
+  - 0.85
+  - 0.16
+  - 1.0
+  friction:
+  - 0.72
+  - 0.005
+  - 0.0005
+- name: finger_port_d
+  port: D
+  mount_pos_m:
+  - 0.09
+  - -0.056
+  - 0.058
+  joint_axis:
+  - 0.0
+  - 1.0
+  - 0.0
+  joint_range_deg:
+  - -90.0
+  - 55.0
+  mass_kg: 0.03
+  visual_mesh: meshes/finger_visual.obj
+  extra_visuals:
+  - mesh: meshes/finger_ldraw_c0.obj
+    rgba:
+    - 0.1059
+    - 0.1647
+    - 0.2039
+    - 1.0
+    specular: 0.55
+    shininess: 0.65
+    reflectance: 0.04
+  - mesh: meshes/finger_ldraw_c14.obj
+    rgba:
+    - 0.9804
+    - 0.7843
+    - 0.0392
+    - 1.0
+    specular: 0.55
+    shininess: 0.65
+    reflectance: 0.04
+  - mesh: meshes/finger_ldraw_c71.obj
+    rgba:
+    - 0.5882
+    - 0.5882
+    - 0.5882
+    - 1.0
+    specular: 0.55
+    shininess: 0.65
+    reflectance: 0.04
+  collision_meshes:
+  - meshes/finger_hull_00.obj
+  - meshes/finger_hull_01.obj
+  - meshes/finger_hull_02.obj
+  - meshes/finger_hull_03.obj
+  - meshes/finger_hull_04.obj
+  rgba:
+  - 0.96
+  - 0.8
+  - 0.08
+  - 1.0
+  friction:
+  - 0.65
+  - 0.005
+  - 0.0005

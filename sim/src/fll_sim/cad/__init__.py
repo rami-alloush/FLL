@@ -1,4 +1,5 @@
 from .importer import (
+    BUILTIN_ATTACHMENT_NAMES,
     AttachmentSpec,
     StudioSummary,
     build_attachment_mjcf,
@@ -10,6 +11,7 @@ from .importer import (
 from .ldraw import import_studio_attachment, ldraw_to_submodel_meshes
 
 __all__ = [
+    "BUILTIN_ATTACHMENT_NAMES",
     "AttachmentSpec",
     "StudioSummary",
     "build_attachment_mjcf",

@@ -625,6 +625,10 @@ class FLLScene:
     mjcf_xml: str
     m04_layout: int = 0
     m04_katydid_left_habitat: bool = False
+    attachment_name: str = "default"
+    missions: list[str] = field(default_factory=list)
+    dock_assignment: dict[str, str] = field(default_factory=dict)
+    friction_scale: float = 1.0
     trajectory: list[tuple[float, float, float, float]] = field(default_factory=list)
     _led_geom_ids: list[int] = field(default_factory=list, repr=False)
     _m04_katydid_bid: int = field(default=-1, init=False, repr=False)
@@ -813,4 +817,8 @@ def build_scene(
         mat_sampler=MatSampler(mat_texture_path),
         mjcf_xml=xml,
         m04_layout=int(m04_layout),
+        attachment_name=att_spec.name if att_spec is not None else "default",
+        missions=list(mission_list),
+        dock_assignment=dict(docks),
+        friction_scale=float(friction_scale),
     )

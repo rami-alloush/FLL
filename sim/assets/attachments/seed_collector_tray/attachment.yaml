@@ -1,0 +1,132 @@
+name: seed_collector_tray
+visual_version: 2
+description: M14-Doorway-Sized Open-Floor U-Corral + Motorized Port C Trapdoor Gate
+  for Multi-Seed Delivery
+parts:
+- name: seed_corral
+  port: null
+  mount_pos_m:
+  - 0.092
+  - 0.0
+  - 0.022
+  joint_axis:
+  - 0.0
+  - 1.0
+  - 0.0
+  joint_range_deg: null
+  mass_kg: 0.05
+  visual_mesh: meshes/corral_visual.obj
+  extra_visuals:
+  - mesh: meshes/corral_ldraw_c0.obj
+    rgba:
+    - 0.1059
+    - 0.1647
+    - 0.2039
+    - 1.0
+    specular: 0.55
+    shininess: 0.65
+    reflectance: 0.04
+  - mesh: meshes/corral_ldraw_c4.obj
+    rgba:
+    - 0.7059
+    - 0.0
+    - 0.0
+    - 1.0
+    specular: 0.55
+    shininess: 0.65
+    reflectance: 0.04
+  - mesh: meshes/corral_ldraw_c322.obj
+    rgba:
+    - 0.4078
+    - 0.7647
+    - 0.8863
+    - 1.0
+    specular: 0.55
+    shininess: 0.65
+    reflectance: 0.04
+  collision_meshes:
+  - meshes/corral_hull_00.obj
+  - meshes/corral_hull_01.obj
+  - meshes/corral_hull_02.obj
+  - meshes/corral_hull_03.obj
+  - meshes/corral_hull_04.obj
+  - meshes/corral_hull_05.obj
+  rgba:
+  - 0.0
+  - 0.66
+  - 0.85
+  - 1.0
+  friction:
+  - 0.5
+  - 0.005
+  - 0.0005
+- name: keeper_gate_c
+  port: C
+  mount_pos_m:
+  - 0.09
+  - 0.0
+  - 0.054
+  joint_axis:
+  - 0.0
+  - 1.0
+  - 0.0
+  joint_range_deg:
+  - -85.0
+  - 35.0
+  mass_kg: 0.038
+  visual_mesh: meshes/gate_visual.obj
+  extra_visuals:
+  - mesh: meshes/gate_ldraw_c0.obj
+    rgba:
+    - 0.1059
+    - 0.1647
+    - 0.2039
+    - 1.0
+    specular: 0.55
+    shininess: 0.65
+    reflectance: 0.04
+  - mesh: meshes/gate_ldraw_c14.obj
+    rgba:
+    - 0.9804
+    - 0.7843
+    - 0.0392
+    - 1.0
+    specular: 0.55
+    shininess: 0.65
+    reflectance: 0.04
+  - mesh: meshes/gate_ldraw_c25.obj
+    rgba:
+    - 0.8392
+    - 0.4745
+    - 0.1373
+    - 1.0
+    specular: 0.55
+    shininess: 0.65
+    reflectance: 0.04
+  - mesh: meshes/gate_ldraw_c71.obj
+    rgba:
+    - 0.5882
+    - 0.5882
+    - 0.5882
+    - 1.0
+    specular: 0.55
+    shininess: 0.65
+    reflectance: 0.04
+  collision_meshes:
+  - meshes/gate_hull_00.obj
+  - meshes/gate_hull_01.obj
+  - meshes/gate_hull_02.obj
+  - meshes/gate_hull_03.obj
+  - meshes/gate_hull_04.obj
+  - meshes/gate_hull_05.obj
+  - meshes/gate_hull_06.obj
+  - meshes/gate_hull_07.obj
+  rgba:
+  - 0.95
+  - 0.55
+  - 0.1
+  - 1.0
+  friction:
+  - 0.6
+  - 0.005
+  - 0.0005

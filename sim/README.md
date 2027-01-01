@@ -73,11 +73,13 @@ uv run fll-sim launch --attachment adb_dozer_blade --missions all
 | :--- | :--- |
 | **`Ctrl` + Left-Drag** | Move robot `(X, Y)` directly on the mat (preserves missions) |
 | **`Ctrl` + Right-Drag** | Aim robot heading toward the cursor |
+| **`Alt` + Left / Right-Drag** | Poke (translate force) / twist (torque) any 3D mission part, seed, or lever |
 | **`Ctrl` + Scroll** or **`,` / `.`** | Rotate heading `±5°` |
 | **`Shift` + `Ctrl` + Scroll** or **`Shift` + `,` / `.`** | Fine-rotate heading `±1°` |
 | **`1` / `2`** | Snap robot to Left / Right Launch Area |
 | **`M`** | Save current robot pose as the green start marker |
 | **`B`** | Return only the robot to saved start pose (keeps missions) |
+| **`K`** / **`Shift` + `K`** | Hot-swap robot attachment live (preserves all mission states & pose) |
 | **`R`** or **`Backspace`** | Reset all missions & robot to saved start pose |
 
 ### Manual Driving, Attachments & Camera / HUD
@@ -93,6 +95,7 @@ uv run fll-sim launch --attachment adb_dozer_blade --missions all
 | **`Space`** | Pause / Resume physics |
 | **`V`** | Cycle camera presets (`overview`, `chase`, `follow`, `top`) |
 | **`G`** | Toggle collision hull overlay |
+| **`X`** | Toggle live contact points & contact-force arrows |
 | **`T` / `H` / `P`** | Toggle 3D trail / toggle controls HUD / print live scorecard |
 | **Mouse Drag / Right-Drag / Scroll** | Orbit / pan / zoom camera |
 | **`Esc`** | Quit |
@@ -103,7 +106,7 @@ uv run fll-sim launch --attachment adb_dozer_blade --missions all
 
 Pass these options to `./launch_sim.sh`, `uv run fll-sim launch`, `drive`, `run`, or `batch`:
 
-- **`--attachment`**: `adb_dozer_blade` (default), `dual_fork_lifter`, `wide_plow_sweeper`, `default` (bare ADB with spinning 28T Port C/D gears), or a path to an imported attachment YAML.
+- **`--attachment`**: `adb_dozer_blade` (default), `dual_fork_lifter`, `wide_plow_sweeper`, `loop_hook_spear`, `seed_collector_tray`, `default` (bare ADB with spinning 28T Port C/D gears), or a path to an imported attachment YAML. Press **`K`** (`Shift+K`) in `launch`/`drive` to hot-swap attachments live.
 - **`--missions`**: `all` (default), `none`, or comma-separated list (e.g. `M01,M02,M07,M13,M14`).
 - **`--docks`**: Interchangeable dock assignment, e.g. `M13=mine,M14=farm,M15=city`.
 - **`--m04-layout`**: Referee randomization slot for M04 Lucky Leaves (`0` = west, `1` = center, `2` = east).

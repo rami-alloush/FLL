@@ -10,7 +10,7 @@ import mujoco
 import numpy as np
 import pytest
 
-from fll_sim.cad import create_builtin_attachments
+from fll_sim.cad import BUILTIN_ATTACHMENT_NAMES, create_builtin_attachments
 from fll_sim.engine import (
     CAMERA_MODES,
     InteractiveProgramRunner,
@@ -18,7 +18,9 @@ from fll_sim.engine import (
     TeleopInput,
     build_scene,
     discover_workspace_llsp3,
+    list_available_attachments,
     normalize_dropped_path,
+    select_perturb_body,
     unproject_cursor_to_table_xy,
 )
 from fll_sim.engine.teleop import (
@@ -323,3 +325,107 @@ def test_interactive_program_runner_manual_pose_load_run_override_and_reset():
     runner.reset_field_to_start_pose()
     assert scene.robot_pose()[:2] == pytest.approx(start_pose[:2], abs=1e-3)
     assert scene.data.qpos[s1_qa + 2] > 0.080
+
+
+def test_manual_teleop_updates_m04_sticky_habitat_flag():
+    scene = build_scene(missions=["M04"], m04_layout=1)
+    hal = SpikeHAL(scene)
+    ctrl = TeleopController(hal)
+    runner = InteractiveProgramRunner(scene, hal, ctrl)
+    m, d = scene.model, scene.data
+
+    l1_qa = int(m.jnt_qposadr[mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_JOINT, "m04_leaf_1_fj")])
+    l2_qa = int(m.jnt_qposadr[mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_JOINT, "m04_leaf_2_fj")])
+    kt_qa = int(m.jnt_qposadr[mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_JOINT, "m04_katydid_fj")])
+    kt_orig = d.qpos[kt_qa : kt_qa + 7].copy()
+
+    d.qpos[l1_qa : l1_qa + 3] = [0.85, 0.50, 0.015]
+    d.qpos[l2_qa : l2_qa + 3] = [0.95, 0.50, 0.015]
+    d.qpos[kt_qa : kt_qa + 3] = [0.90, 0.85, 0.020]
+    mujoco.mj_forward(m, d)
+    runner.step(0.01, TeleopInput())
+    assert scene.m04_katydid_left_habitat is True
+
+    # Returning katydid afterwards keeps sticky penalty (10 pts max instead of 30)
+    d.qpos[kt_qa : kt_qa + 7] = kt_orig
+    mujoco.mj_forward(m, d)
+    assert evaluate_bioglow_score(scene).missions[0].points == 10
+
+
+def test_live_attachment_hotswap_preserves_missions_pose_and_flags():
+    create_builtin_attachments()
+    available = list_available_attachments()
+    for name in ("default", *BUILTIN_ATTACHMENT_NAMES):
+        assert name in available
+
+    scene = build_scene(
+        spawn_x_m=0.58,
+        spawn_y_m=0.541,
+        spawn_heading_deg=0.0,
+        attachment="adb_dozer_blade",
+        missions=["M02", "M04"],
+        m04_layout=0,
+    )
+    hal = SpikeHAL(scene)
+    ctrl = TeleopController(hal)
+    runner = InteractiveProgramRunner(scene, hal, ctrl)
+    runner.mark_current_pose_as_start()
+    saved_start = runner.saved_start_pose
+
+    # Trigger M02 for 30 pts and set sticky M04 flag
+    b1 = mujoco.mj_name2id(scene.model, mujoco.mjtObj.mjOBJ_BODY, "m02_seed_1")
+    for step in range(900):
+        scene.data.xfrc_applied[b1, :3] = (1.6, 0.0, 0.0) if step < 160 else (0.0, 0.0, 0.0)
+        mujoco.mj_step(scene.model, scene.data)
+    scene.m04_katydid_left_habitat = True
+    assert {r.mission_id: r.points for r in evaluate_bioglow_score(runner.scene).missions}["M02"] == 30
+    pose_before = runner.scene.robot_pose()
+
+    seen: set[str] = set()
+    for _ in range(len(available)):
+        new_name = runner.cycle_attachment(1)
+        seen.add(new_name)
+        assert runner.scene.attachment_name == new_name
+        assert runner.saved_start_pose == pytest.approx(saved_start, abs=1e-4)
+        assert runner.scene.robot_pose()[:2] == pytest.approx(pose_before[:2], abs=1e-3)
+        assert runner.scene.m04_katydid_left_habitat is True
+        assert {r.mission_id: r.points for r in evaluate_bioglow_score(runner.scene).missions}["M02"] == 30
+    assert {"default", *BUILTIN_ATTACHMENT_NAMES}.issubset(seen)
+
+
+def test_headless_3d_mouse_poke_perturbs_mission_body():
+    scene = build_scene(missions=["M02"])
+    hal = SpikeHAL(scene)
+    ctrl = TeleopController(hal)
+    runner = InteractiveProgramRunner(scene, hal, ctrl)
+
+    s1_bid = mujoco.mj_name2id(scene.model, mujoco.mjtObj.mjOBJ_BODY, "m02_seed_1")
+    pod_gid = mujoco.mj_name2id(scene.model, mujoco.mjtObj.mjOBJ_GEOM, "m02_seed_1_geom")
+    pod_pos = scene.data.geom_xpos[pod_gid].copy()
+
+    mjv_scene = mujoco.MjvScene(scene.model, maxgeom=2000)
+    cam = mujoco.MjvCamera()
+    opt = mujoco.MjvOption()
+    pert = mujoco.MjvPerturb()
+    cam.lookat[:] = pod_pos
+    cam.distance = 0.22
+    cam.elevation = -15.0
+    cam.azimuth = 0.0
+    mujoco.mjv_updateScene(scene.model, scene.data, opt, pert, cam, mujoco.mjtCatBit.mjCAT_ALL, mjv_scene)
+
+    sel_bid, _ = select_perturb_body(scene.model, scene.data, opt, mjv_scene, 720.0, 430.0, 1440, 860)
+    assert sel_bid == s1_bid
+    assert int(scene.model.body_weldid[sel_bid]) == sel_bid
+
+    # Perturb m02_seed_1 directly using MjvPerturb via runner.step(..., pert=pert)
+    pert.select = sel_bid
+    pert.active = int(mujoco.mjtPertBit.mjPERT_TRANSLATE)
+    mujoco.mjv_initPerturb(scene.model, scene.data, mjv_scene, pert)
+    mujoco.mjv_movePerturb(scene.model, scene.data, mujoco.mjtMouse.mjMOUSE_MOVE_H, 0.25, 0.0, mjv_scene, pert)
+    for _ in range(18):
+        runner.step(0.02, TeleopInput(), pert=pert)
+    pert.active = 0
+    scene.data.xfrc_applied[:] = 0.0
+    for _ in range(45):
+        runner.step(0.02, TeleopInput())
+    assert evaluate_bioglow_score(scene).missions[0].points == 30

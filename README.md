@@ -73,7 +73,7 @@ FLL/
    - **`Ctrl + Left-Drag`** to move `(X, Y)` on the mat, **`Ctrl + Right-Drag`** to aim heading
    - **`Ctrl + Scroll`** or **`,` / `.`** to rotate (`Shift` for `1°` steps)
    - **`1` / `2`** to snap to the Left / Right Launch Area
-   - **`WASD` / Arrows** to drive manually (**`Q`/`E`** Port C, **`Z`/`C`** Port D)
+   - **`WASD` / Arrows** to drive manually (**`Q`/`E`** Port C, **`Z`/`C`** Port D), **`Alt + Drag`** to hand-poke 3D mission parts, **`K`** to hot-swap attachments live, **`X`** to show contact force arrows
 3. **Load & run your SPIKE App `.llsp3` code:**
    - **Drag & drop** any `.llsp3` file straight onto the 3D window (runs immediately; hold **`Shift`** while dropping to load without running), or press **`F`** to browse / **`N`** to cycle `robot/*.llsp3`.
    - Press **`Enter`** to start/stop execution — the simulator **live-reloads saved edits from SPIKE App** on every `Enter` and zeroes encoders & IMU yaw at your manual pose.

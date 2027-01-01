@@ -20,6 +20,14 @@ _DEFAULT_PART_GRAMS = 1.6
 # Bump whenever built-in attachment LDraw visuals are upgraded so outdated YAMLs rebuild cleanly
 BUILTIN_ATTACHMENT_VERSION = 2
 
+BUILTIN_ATTACHMENT_NAMES: tuple[str, ...] = (
+    "adb_dozer_blade",
+    "dual_fork_lifter",
+    "wide_plow_sweeper",
+    "loop_hook_spear",
+    "seed_collector_tray",
+)
+
 
 @dataclass
 class StudioSummary:
@@ -393,7 +401,7 @@ def _needs_builtin_rebuild(yaml_path: Path) -> bool:
 
 
 def create_builtin_attachments(out_root: Path = ATTACHMENTS_DIR) -> list[Path]:
-    """Builds all 3 real CoACD-decomposed, LDraw LEGO Technic 3D FLL attachments."""
+    """Builds all 5 real CoACD-decomposed, LDraw LEGO Technic 3D FLL attachments."""
     created: list[Path] = []
     pi = float(np.pi)
     pi2 = float(np.pi / 2.0)
@@ -729,5 +737,184 @@ def create_builtin_attachments(out_root: Path = ATTACHMENTS_DIR) -> list[Path]:
         }
         yp3.write_text(yaml.safe_dump(spec3, sort_keys=False), encoding="utf-8")
         created.append(yp3)
+
+    # 4. Precision Loop Hook Spear (M04 hollow loops & M12 support tie) on Port C + Side Finger on Port D
+    att4_dir = out_root / "loop_hook_spear"
+    yp4 = att4_dir / "attachment.yaml"
+    if _needs_builtin_rebuild(yp4):
+        collar = trimesh.creation.box(extents=[0.012, 0.040, 0.012])
+        collar.apply_translation([0.006, 0.0, 0.0])
+        shaft = trimesh.creation.box(extents=[0.092, 0.010, 0.010])
+        shaft.apply_translation([0.046, 0.0, 0.0])
+        barb = trimesh.creation.box(extents=[0.010, 0.010, 0.018])
+        barb.apply_translation([0.090, 0.0, 0.008])
+        spear_mesh = trimesh.util.concatenate([collar, shaft, barb])
+        vis_sp, hulls_sp = decompose_mesh_coacd(spear_mesh, att4_dir / "meshes", "spear", threshold=0.025, max_convex_hull=10)
+
+        f_arm = trimesh.creation.box(extents=[0.068, 0.010, 0.010])
+        f_arm.apply_translation([0.034, 0.0, 0.0])
+        f_tip = trimesh.creation.box(extents=[0.010, 0.020, 0.020])
+        f_tip.apply_translation([0.068, 0.0, -0.008])
+        finger_mesh = trimesh.util.concatenate([f_arm, f_tip])
+        vis_fg, hulls_fg = decompose_mesh_coacd(finger_mesh, att4_dir / "meshes", "finger", threshold=0.025, max_convex_hull=8)
+
+        spear_ldraw = [
+            # Pivot axle & bushes
+            ("32062.dat", 0, (0.004, 0.0, 0.0), (0.0, 0.0, pi2), 1.0),
+            ("3713.dat", 71, (0.004, 0.016, 0.0), (0.0, 0.0, 0.0), 1.0),
+            ("3713.dat", 71, (0.004, -0.016, 0.0), (0.0, 0.0, 0.0), 1.0),
+            # Compact Dark Bluish Gray base collar (5L)
+            ("32523.dat", 72, (0.006, 0.0, 0.0), (0.0, 0.0, 0.0), 1.0),
+            # Narrow Lime 11L spear shaft + Black 3L upturned tip barb
+            ("32525.dat", 27, (0.044, 0.0, 0.0), (0.0, 0.0, pi2), 1.0),
+            ("32523.dat", 0, (0.088, 0.0, 0.008), (pi2, 0.0, 0.0), 1.0),
+            ("2780.dat", 0, (0.016, 0.0, 0.0), (0.0, 0.0, pi2), 1.0),
+            ("2780.dat", 0, (0.086, 0.0, 0.0), (0.0, 0.0, pi2), 1.0),
+        ]
+        finger_ldraw = [
+            ("32062.dat", 0, (0.0, 0.0, 0.0), (0.0, 0.0, pi2), 1.0),
+            ("3713.dat", 71, (0.0, 0.008, 0.0), (0.0, 0.0, 0.0), 1.0),
+            ("32524.dat", 14, (0.032, 0.0, 0.0), (0.0, 0.0, pi2), 1.0),
+            ("32140.dat", 0, (0.064, 0.0, 0.0), (0.0, pi2, pi2), 1.0),
+            ("32523.dat", 14, (0.068, 0.0, -0.010), (0.0, 0.0, 0.0), 1.0),
+            ("2780.dat", 0, (0.064, 0.0, -0.008), (0.0, 0.0, pi2), 1.0),
+        ]
+        ev_spear = _export_extra_visuals("spear_ldraw", spear_ldraw, att4_dir)
+        ev_finger = _export_extra_visuals("finger_ldraw", finger_ldraw, att4_dir)
+
+        spec4 = {
+            "name": "loop_hook_spear",
+            "visual_version": BUILTIN_ATTACHMENT_VERSION,
+            "description": "Precision LEGO Technic Narrow Loop Spear (Port C) for M04/M12 + Side Lever Finger (Port D)",
+            "parts": [
+                {
+                    "name": "spear_port_c",
+                    "port": "C",
+                    "mount_pos_m": [0.094, 0.0, 0.052],
+                    "joint_axis": [0.0, 1.0, 0.0],
+                    "joint_range_deg": [-75.0, 45.0],
+                    "mass_kg": 0.044,
+                    "visual_mesh": str(vis_sp.relative_to(att4_dir)),
+                    "extra_visuals": ev_spear,
+                    "collision_meshes": [str(h.relative_to(att4_dir)) for h in hulls_sp],
+                    "rgba": [0.58, 0.85, 0.16, 1.0],
+                    "friction": [0.72, 0.005, 0.0005],
+                },
+                {
+                    "name": "finger_port_d",
+                    "port": "D",
+                    "mount_pos_m": [0.090, -0.056, 0.058],
+                    "joint_axis": [0.0, 1.0, 0.0],
+                    "joint_range_deg": [-90.0, 55.0],
+                    "mass_kg": 0.030,
+                    "visual_mesh": str(vis_fg.relative_to(att4_dir)),
+                    "extra_visuals": ev_finger,
+                    "collision_meshes": [str(h.relative_to(att4_dir)) for h in hulls_fg],
+                    "rgba": [0.96, 0.80, 0.08, 1.0],
+                    "friction": [0.65, 0.005, 0.0005],
+                },
+            ],
+        }
+        yp4.write_text(yaml.safe_dump(spec4, sort_keys=False), encoding="utf-8")
+        created.append(yp4)
+
+    # 5. Seed Collector Tray (M14-doorway-sized open-floor U-corral + motorized Port C retention gate)
+    att5_dir = out_root / "seed_collector_tray"
+    yp5 = att5_dir / "attachment.yaml"
+    if _needs_builtin_rebuild(yp5):
+        c_back = trimesh.creation.box(extents=[0.010, 0.074, 0.026])
+        c_back.apply_translation([0.006, 0.0, 0.0])
+        c_l = trimesh.creation.box(extents=[0.066, 0.008, 0.026])
+        c_l.apply_translation([0.038, 0.033, 0.0])
+        c_r = trimesh.creation.box(extents=[0.066, 0.008, 0.026])
+        c_r.apply_translation([0.038, -0.033, 0.0])
+        corral_mesh = trimesh.util.concatenate([c_back, c_l, c_r])
+        vis_cr, hulls_cr = decompose_mesh_coacd(corral_mesh, att5_dir / "meshes", "corral", threshold=0.025, max_convex_hull=12)
+
+        g_arm_l = trimesh.creation.box(extents=[0.076, 0.008, 0.010])
+        g_arm_l.apply_translation([0.038, 0.034, 0.0])
+        g_arm_r = trimesh.creation.box(extents=[0.076, 0.008, 0.010])
+        g_arm_r.apply_translation([0.038, -0.034, 0.0])
+        g_str_l = trimesh.creation.box(extents=[0.008, 0.008, 0.034])
+        g_str_l.apply_translation([0.074, 0.034, -0.014])
+        g_str_r = trimesh.creation.box(extents=[0.008, 0.008, 0.034])
+        g_str_r.apply_translation([0.074, -0.034, -0.014])
+        g_bar = trimesh.creation.box(extents=[0.008, 0.074, 0.014])
+        g_bar.apply_translation([0.074, 0.0, -0.028])
+        gate_mesh = trimesh.util.concatenate([g_arm_l, g_arm_r, g_str_l, g_str_r, g_bar])
+        vis_gt, hulls_gt = decompose_mesh_coacd(gate_mesh, att5_dir / "meshes", "gate", threshold=0.025, max_convex_hull=14)
+
+        corral_ldraw = [
+            # Rear 9L Azure/Black bumper wall (Y in [-36, +36])
+            ("40490.dat", 322, (0.006, 0.0, 0.008), (0.0, 0.0, 0.0), 1.0),
+            ("40490.dat", 0, (0.006, 0.0, 0.000), (0.0, 0.0, 0.0), 1.0),
+            ("40490.dat", 322, (0.006, 0.0, -0.008), (0.0, 0.0, 0.0), 1.0),
+            # Twin 7L side corral walls (Y=+-33, X in [6, 70] -> 74 mm outer width slides into M14's 82 mm doorway)
+            ("32524.dat", 322, (0.038, 0.033, 0.008), (0.0, 0.0, pi2), 1.0),
+            ("32524.dat", 0, (0.038, 0.033, 0.000), (0.0, 0.0, pi2), 1.0),
+            ("32524.dat", 322, (0.038, 0.033, -0.008), (0.0, 0.0, pi2), 1.0),
+            ("32524.dat", 322, (0.038, -0.033, 0.008), (0.0, 0.0, pi2), 1.0),
+            ("32524.dat", 0, (0.038, -0.033, 0.000), (0.0, 0.0, pi2), 1.0),
+            ("32524.dat", 322, (0.038, -0.033, -0.008), (0.0, 0.0, pi2), 1.0),
+            # Quick-lock red pins & black locking pins
+            ("32054.dat", 4, (0.002, 0.020, 0.0), (0.0, 0.0, 0.0), 1.0),
+            ("32054.dat", 4, (0.002, -0.020, 0.0), (0.0, 0.0, 0.0), 1.0),
+            ("2780.dat", 0, (0.062, 0.033, 0.0), (0.0, pi2, 0.0), 1.0),
+            ("2780.dat", 0, (0.062, -0.033, 0.0), (0.0, pi2, 0.0), 1.0),
+        ]
+        gate_ldraw = [
+            # Pivot axle crossbar
+            ("3707.dat", 0, (0.002, 0.0, 0.0), (0.0, 0.0, pi2), 1.0),
+            ("3713.dat", 71, (0.002, 0.024, 0.0), (0.0, 0.0, 0.0), 1.0),
+            ("3713.dat", 71, (0.002, -0.024, 0.0), (0.0, 0.0, 0.0), 1.0),
+            # Twin Orange 9L overhead gate arms at Y=+-34
+            ("40490.dat", 25, (0.038, 0.034, 0.0), (0.0, 0.0, pi2), 1.0),
+            ("40490.dat", 25, (0.038, -0.034, 0.0), (0.0, 0.0, pi2), 1.0),
+            # Twin Yellow 3x5 L-beam front drop struts
+            ("32526.dat", 14, (0.074, 0.034, 0.0), (0.0, pi2, pi2), 1.0),
+            ("32526.dat", 14, (0.074, -0.034, 0.0), (0.0, pi2, pi2), 1.0),
+            # Orange 9L front retention bar (closes U-corral mouth at 0 deg)
+            ("40490.dat", 25, (0.074, 0.0, -0.028), (0.0, 0.0, 0.0), 1.0),
+            ("2780.dat", 0, (0.074, 0.034, -0.028), (0.0, 0.0, pi2), 1.0),
+            ("2780.dat", 0, (0.074, -0.034, -0.028), (0.0, 0.0, pi2), 1.0),
+        ]
+        ev_corral = _export_extra_visuals("corral_ldraw", corral_ldraw, att5_dir)
+        ev_gate = _export_extra_visuals("gate_ldraw", gate_ldraw, att5_dir)
+
+        spec5 = {
+            "name": "seed_collector_tray",
+            "visual_version": BUILTIN_ATTACHMENT_VERSION,
+            "description": "M14-Doorway-Sized Open-Floor U-Corral + Motorized Port C Trapdoor Gate for Multi-Seed Delivery",
+            "parts": [
+                {
+                    "name": "seed_corral",
+                    "port": None,
+                    "mount_pos_m": [0.092, 0.0, 0.022],
+                    "joint_axis": [0.0, 1.0, 0.0],
+                    "joint_range_deg": None,
+                    "mass_kg": 0.050,
+                    "visual_mesh": str(vis_cr.relative_to(att5_dir)),
+                    "extra_visuals": ev_corral,
+                    "collision_meshes": [str(h.relative_to(att5_dir)) for h in hulls_cr],
+                    "rgba": [0.00, 0.66, 0.85, 1.0],
+                    "friction": [0.50, 0.005, 0.0005],
+                },
+                {
+                    "name": "keeper_gate_c",
+                    "port": "C",
+                    "mount_pos_m": [0.090, 0.0, 0.054],
+                    "joint_axis": [0.0, 1.0, 0.0],
+                    "joint_range_deg": [-85.0, 35.0],
+                    "mass_kg": 0.038,
+                    "visual_mesh": str(vis_gt.relative_to(att5_dir)),
+                    "extra_visuals": ev_gate,
+                    "collision_meshes": [str(h.relative_to(att5_dir)) for h in hulls_gt],
+                    "rgba": [0.95, 0.55, 0.10, 1.0],
+                    "friction": [0.60, 0.005, 0.0005],
+                },
+            ],
+        }
+        yp5.write_text(yaml.safe_dump(spec5, sort_keys=False), encoding="utf-8")
+        created.append(yp5)
 
     return created

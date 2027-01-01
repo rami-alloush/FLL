@@ -362,13 +362,19 @@ def test_m02_dozer_blade_and_sweeper_both_release_all_seeds_on_table(attachment:
     m02 = evaluate_bioglow_score(scene).missions[0]
     assert m02.mission_id == "M02"
     assert m02.points == 30, f"{attachment}: {m02}"
+    stalk_xy = scene.data.xpos[mujoco.mj_name2id(scene.model, mujoco.mjtObj.mjOBJ_BODY, "m02_stalk_base")][:2]
     for idx in (1, 2, 3):
         bid = mujoco.mj_name2id(scene.model, mujoco.mjtObj.mjOBJ_BODY, f"m02_seed_{idx}")
         pos = scene.data.xipos[bid]
         assert np.all(np.isfinite(pos)), f"{attachment}: m02_seed_{idx} non-finite pos {pos}"
         assert 0.0 <= pos[0] <= 2.362, f"{attachment}: m02_seed_{idx} off table X={pos[0]:.3f}"
         assert 0.0 <= pos[1] <= 1.143, f"{attachment}: m02_seed_{idx} off table Y={pos[1]:.3f}"
-        assert 0.008 <= pos[2] <= 0.068, f"{attachment}: m02_seed_{idx} bad Z={pos[2]:.4f}"
+        if idx == 1:
+            assert 0.008 <= pos[2] <= 0.048, f"{attachment}: m02_seed_1 not on mat Z={pos[2]:.4f}"
+        else:
+            horiz = float(np.linalg.norm(pos[:2] - stalk_xy))
+            assert 0.025 <= pos[2] <= 0.165, f"{attachment}: m02_seed_{idx} bad arch Z={pos[2]:.4f}"
+            assert horiz >= 0.095, f"{attachment}: m02_seed_{idx} did not spring outward (horiz={horiz*1000:.1f} mm)"
     for idx in (2, 3):
         t_sid = mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_SITE, f"m02_hose{idx}_tip_site")
         s_sid = mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_SITE, f"m02_seed_{idx}_socket_site")
@@ -486,8 +492,8 @@ def test_all_six_seeds_heavy_non_flying_and_zero_floor_sinking():
     for sname in ("m02_seed_1", "m02_seed_2", "m02_seed_3"):
         bid = mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_BODY, sname)
         start_xy = d.xpos[bid, :2].copy()
-        max_z_limit = 0.048 if sname == "m02_seed_1" else 0.090
-        max_disp = 0.35 if sname == "m02_seed_1" else 0.14
+        max_z_limit = 0.048 if sname == "m02_seed_1" else 0.175
+        max_disp = 0.35 if sname == "m02_seed_1" else 0.22
         for step in range(1200):
             d.xfrc_applied[bid, :3] = [1.5, 0.3, 0.0] if step < 80 else [0.0, 0.0, 0.0]
             mujoco.mj_step(m, d)
@@ -764,3 +770,206 @@ def test_all_official_bioglow_bonus_points_and_no_equipment_constraint():
     mujoco.mj_forward(m2, d2)
     _step_n(s_ne2, 20)
     assert evaluate_bioglow_score(s_ne2, enforce_no_equipment=True).missions[0].points == 10
+
+
+def test_m02_omnidirectional_and_lift_release_and_spring_hose_arch():
+    create_builtin_attachments()
+    for label, fvec in (
+        ("west_+x", (1.6, 0.0, 0.0)),
+        ("east_-x", (-1.6, 0.0, 0.0)),
+        ("south_+y", (0.0, 1.6, 0.0)),
+        ("north_-y", (0.0, -1.6, 0.0)),
+        ("lift_+z", (0.0, 0.0, 1.8)),
+    ):
+        scn = build_scene(missions=["M02"])
+        m, d = scn.model, scn.data
+        b1 = mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_BODY, "m02_seed_1")
+        for step in range(1200):
+            d.xfrc_applied[b1, :3] = fvec if step < 160 else (0.0, 0.0, 0.0)
+            mujoco.mj_step(m, d)
+        sc = evaluate_bioglow_score(scn).missions[0]
+        assert sc.points == 30, f"{label}: {sc}"
+        stalk_xy = d.xpos[mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_BODY, "m02_stalk_base")][:2]
+        assert float(d.xipos[b1, 2]) <= 0.048, f"{label}: seed 1 stayed elevated"
+        d2 = d.xipos[mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_BODY, "m02_seed_2")][:2] - stalk_xy
+        d3 = d.xipos[mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_BODY, "m02_seed_3")][:2] - stalk_xy
+        assert d2[1] > 0.08 and float(np.linalg.norm(d2)) > 0.12, f"{label}: seed 2 did not arch North/NW ({d2})"
+        assert d3[0] > 0.08 and float(np.linalg.norm(d3)) > 0.12, f"{label}: seed 3 did not arch East/SE ({d3})"
+
+    # Forklift SW->NE strike (with retreat so untethered seed 1 drops cleanly off lifted tines)
+    s_fork = build_scene(spawn_x_m=0.63, spawn_y_m=0.354, spawn_heading_deg=-45.0, attachment="dual_fork_lifter", missions=["M02"])
+    hal = SpikeHAL(s_fork)
+    hal.motor_turn_for_degrees("C", "counterclockwise", 35.0, speed_pct=50.0)
+    hal.start_dual_speed(45.0, 45.0)
+    for _ in range(1800):
+        hal.apply_controls(s_fork.dt)
+        mujoco.mj_step(s_fork.model, s_fork.data)
+    hal.start_dual_speed(-45.0, -45.0)
+    for _ in range(800):
+        hal.apply_controls(s_fork.dt)
+        mujoco.mj_step(s_fork.model, s_fork.data)
+    hal.stop_move()
+    hal.motor_turn_for_degrees("C", "clockwise", 35.0, speed_pct=50.0)
+    for _ in range(800):
+        hal.apply_controls(s_fork.dt)
+        mujoco.mj_step(s_fork.model, s_fork.data)
+    sc_f = evaluate_bioglow_score(s_fork).missions[0]
+    assert sc_f.points == 30, sc_f
+
+
+def test_all_seeds_collide_with_each_other_and_mission_structures():
+    scn = build_scene(missions=["M02", "M09", "M11", "M12", "M14"], dock_assignment={"M14": "farm"})
+    m, d = scn.model, scn.data
+    st_bid = mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_BODY, "m14_station_base")
+    st_pos = d.xpos[st_bid].copy()
+    st_mat = d.xmat[st_bid].reshape(3, 3).copy()
+
+    # Drop m09_seed and m11_seed nearly on top of each other inside M14 -> must separate, never ghost-overlap
+    qa9 = int(m.jnt_qposadr[mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_JOINT, "m09_seed_fj")])
+    qa11 = int(m.jnt_qposadr[mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_JOINT, "m11_seed_fj")])
+    d.qpos[qa9 : qa9 + 3] = [st_pos[0], st_pos[1], 0.024]
+    d.qpos[qa9 + 3 : qa9 + 7] = [1.0, 0.0, 0.0, 0.0]
+    d.qpos[qa11 : qa11 + 3] = [st_pos[0] + 0.004, st_pos[1], 0.072]
+    d.qpos[qa11 + 3 : qa11 + 7] = [1.0, 0.0, 0.0, 0.0]
+    mujoco.mj_forward(m, d)
+    _step_n(scn, 1000)
+    p9 = d.xipos[mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_BODY, "m09_seed")]
+    p11 = d.xipos[mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_BODY, "m11_seed")]
+    assert float(np.linalg.norm(p9 - p11)) >= 0.018, f"Seeds overlapped without colliding: {p9} vs {p11}"
+
+    # Push m12_seed against M14's solid back wall (+X_local = 0.062) -> wall must stop it
+    qa12 = int(m.jnt_qposadr[mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_JOINT, "m12_seed_fj")])
+    b12 = mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_BODY, "m12_seed")
+    d.qpos[qa12 : qa12 + 3] = [st_pos[0], st_pos[1] - 0.010, 0.023]
+    d.qpos[qa12 + 3 : qa12 + 7] = [1.0, 0.0, 0.0, 0.0]
+    mujoco.mj_forward(m, d)
+    for _ in range(300):
+        d.xfrc_applied[b12, :3] = [0.0, 2.5, 0.0]  # +Y_world == +X_local in farm dock
+        mujoco.mj_step(m, d)
+    d.xfrc_applied[b12] = 0.0
+    loc12 = (d.xipos[b12] - st_pos) @ st_mat
+    assert float(loc12[0]) < 0.062, f"m12_seed penetrated M14 back wall: loc_x={loc12[0]:.4f}"
+
+
+def test_m03_limits_m04_physical_nest_m05_two_stage_and_m15_crank():
+    # 1. M03 joint limits present
+    s3 = build_scene(missions=["M03"])
+    for jname in ("m03_link_joint", "m03_rock_joint"):
+        jid = mujoco.mj_name2id(s3.model, mujoco.mjtObj.mjOBJ_JOINT, jname)
+        assert bool(s3.model.jnt_limited[jid]) is True
+
+    # 2. M04 physical nest dividers have zero t=0 contact with removable leaves/katydid across layouts 0/1/2
+    for layout in (0, 1, 2):
+        s4 = build_scene(missions=["M04"], m04_layout=layout)
+        m4, d4 = s4.model, s4.data
+        nest_bid = mujoco.mj_name2id(m4, mujoco.mjtObj.mjOBJ_BODY, "m04_nest_marker")
+        piece_bids = {mujoco.mj_name2id(m4, mujoco.mjtObj.mjOBJ_BODY, n) for n in ("m04_leaf_1", "m04_leaf_2", "m04_katydid")}
+        nest_cols = [g for g in range(m4.ngeom) if m4.geom_bodyid[g] == nest_bid and m4.geom_conaffinity[g] != 0]
+        assert len(nest_cols) >= 3
+        for ci in range(int(d4.ncon)):
+            con = d4.contact[ci]
+            if con.dist >= -0.0005:
+                continue
+            b1, b2 = int(m4.geom_bodyid[int(con.geom1)]), int(m4.geom_bodyid[int(con.geom2)])
+            assert not ((b1 == nest_bid and b2 in piece_bids) or (b2 == nest_bid and b1 in piece_bids)), (
+                f"M04 layout={layout} nest overlaps removable piece (dist={con.dist*1000:.2f} mm)"
+            )
+
+    # 3. M05 two-stage feel: partial push holds at 10 pts (35..109 deg), full push reaches 20 pts (>= 110 deg)
+    s5 = build_scene(missions=["M05"])
+    _step_n(s5, 100)
+    _apply_body_force(s5, "m05_root_arm", force_world=(0.0, 0.0, 1.5), point_local=(-0.010, -0.070, -0.020), steps=180)
+    _step_n(s5, 400)
+    sc5_part = evaluate_bioglow_score(s5).missions[0]
+    assert sc5_part.points == 10, sc5_part
+    _apply_body_force(s5, "m05_root_arm", force_world=(0.0, 2.4, 0.8), point_local=(-0.010, -0.070, -0.020), steps=250)
+    _step_n(s5, 300)
+    sc5_full = evaluate_bioglow_score(s5).missions[0]
+    assert sc5_full.points == 20, sc5_full
+
+    # 4. M15 articulated side crank opens compost hatch (+20 pts in farm dock; zeroed by No Equipment if touched)
+    s15 = build_scene(missions=["M15"], dock_assignment={"M15": "farm"})
+    _step_n(s15, 100)
+    _apply_body_force(s15, "m15_crank", force_world=(2.5, 0.0, 1.5), point_local=(-0.010, 0.0, -0.016), steps=250)
+    _step_n(s15, 400)
+    sc15 = evaluate_bioglow_score(s15, dock_assignment={"M15": "farm"}).missions[0]
+    assert sc15.points == 20, sc15
+    assert "compost=" in sc15.details
+
+
+def test_loop_hook_spear_and_seed_collector_tray_mission_interactions():
+    create_builtin_attachments()
+
+    # 1. loop_hook_spear enters M04 layout=0 leaf_1 hollow loop and extracts leaf without disturbing katydid
+    s4 = build_scene(
+        spawn_x_m=0.479,
+        spawn_y_m=0.847,
+        spawn_heading_deg=-135.53,
+        attachment="loop_hook_spear",
+        missions=["M04"],
+        m04_layout=0,
+    )
+    hal4 = SpikeHAL(s4)
+    hal4.motor_turn_for_degrees("C", "counterclockwise", 22.0, speed_pct=50.0)
+    for _ in range(400):
+        hal4.apply_controls(s4.dt)
+        mujoco.mj_step(s4.model, s4.data)
+    hal4.start_dual_speed(30.0, 30.0)
+    for _ in range(550):
+        hal4.apply_controls(s4.dt)
+        mujoco.mj_step(s4.model, s4.data)
+    hal4.stop_move()
+    hal4.motor_turn_for_degrees("C", "counterclockwise", 30.0, speed_pct=50.0)
+    for _ in range(300):
+        hal4.apply_controls(s4.dt)
+        mujoco.mj_step(s4.model, s4.data)
+    hal4.start_dual_speed(-35.0, -35.0)
+    for _ in range(1200):
+        hal4.apply_controls(s4.dt)
+        mujoco.mj_step(s4.model, s4.data)
+    hal4.stop_move()
+    for _ in range(400):
+        hal4.apply_controls(s4.dt)
+        mujoco.mj_step(s4.model, s4.data)
+    sc4 = evaluate_bioglow_score(s4).missions[0]
+    assert sc4.points >= 10, sc4
+    assert "katydid=ok" in sc4.details, sc4
+
+    # 2. seed_collector_tray carries 2 seeds into M14's 82 mm doorway, raises gate, and backs out cleanly (20 pts)
+    s14 = build_scene(
+        spawn_x_m=1.191,
+        spawn_y_m=0.350,
+        spawn_heading_deg=-90.0,
+        attachment="seed_collector_tray",
+        missions=["M02", "M11", "M14"],
+        dock_assignment={"M14": "farm"},
+    )
+    m14, d14 = s14.model, s14.data
+    qa1 = int(m14.jnt_qposadr[mujoco.mj_name2id(m14, mujoco.mjtObj.mjOBJ_JOINT, "m02_seed_1_fj")])
+    d14.qpos[qa1 : qa1 + 3] = [1.175, 0.483, 0.030]
+    d14.qpos[qa1 + 3 : qa1 + 7] = [1.0, 0.0, 0.0, 0.0]
+    qa2 = int(m14.jnt_qposadr[mujoco.mj_name2id(m14, mujoco.mjtObj.mjOBJ_JOINT, "m11_seed_fj")])
+    d14.qpos[qa2 : qa2 + 3] = [1.206, 0.483, 0.015]
+    d14.qpos[qa2 + 3 : qa2 + 7] = [1.0, 0.0, 0.0, 0.0]
+    mujoco.mj_forward(m14, d14)
+
+    hal14 = SpikeHAL(s14)
+    hal14.start_dual_speed(35.0, 35.0)
+    for _ in range(1800):
+        hal14.apply_controls(s14.dt)
+        mujoco.mj_step(m14, d14)
+    hal14.stop_move()
+    hal14.motor_turn_for_degrees("C", "counterclockwise", 55.0, speed_pct=60.0)
+    for _ in range(450):
+        hal14.apply_controls(s14.dt)
+        mujoco.mj_step(m14, d14)
+    hal14.start_dual_speed(-35.0, -35.0)
+    for _ in range(1200):
+        hal14.apply_controls(s14.dt)
+        mujoco.mj_step(m14, d14)
+    hal14.stop_move()
+    for _ in range(400):
+        hal14.apply_controls(s14.dt)
+        mujoco.mj_step(m14, d14)
+    sc14 = {r.mission_id: r for r in evaluate_bioglow_score(s14, dock_assignment={"M14": "farm"}).missions}["M14"]
+    assert sc14.points == 20, sc14
